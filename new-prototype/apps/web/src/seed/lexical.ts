@@ -53,11 +53,36 @@ export function richText(blocks: readonly Block[]): RichText {
   return { root: { type: "root", ...element, children: blocks.map(blockNode) } };
 }
 
+const BULLET = /^\s*•\s+/;
+
+function linesToBlocks(lines: readonly string[]): Block[] {
+  const blocks: Block[] = [];
+  for (const line of lines) {
+    const previous = blocks.at(-1);
+    if (BULLET.test(line)) {
+      const item = line.replace(BULLET, "");
+      if (previous?.kind === "ul") previous.items.push(item);
+      else blocks.push({ kind: "ul", items: [item] });
+    } else if (previous?.kind === "p") {
+      previous.text = `${previous.text}\n${line}`;
+    } else {
+      blocks.push({ kind: "p", text: line });
+    }
+  }
+  return blocks;
+}
+
+/** Blank lines separate paragraphs, consecutive "• " lines form a bulleted list, other line breaks are kept. */
 export function plainTextToRichText(text: string): RichText {
-  const paragraphs = text
+  const blocks = text
     .replace(/\r\n?/g, "\n")
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph !== "");
-  return richText(paragraphs.map((paragraph) => ({ kind: "p", text: paragraph })));
+    .split(/\n[ \t]*\n/)
+    .map((chunk) =>
+      chunk
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line !== ""),
+    )
+    .flatMap(linesToBlocks);
+  return richText(blocks);
 }

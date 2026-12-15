@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CollectionAfterReadHook, CollectionConfig } from "payload";
 import { anyone, editors } from "../access";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -36,7 +37,7 @@ export const Media: CollectionConfig = {
     description: "Images et fichiers audio des thèmes, contenus, questions, box et produits.",
   },
   access: { read: anyone, create: editors, update: editors, delete: editors },
-  hooks: { afterRead: [relativeUrls] },
+  hooks: { ...revalidateCollection, afterRead: [relativeUrls] },
   upload: {
     staticDir: path.resolve(dirname, "../../media"),
     // No SVG: files are served from the application origin, where an SVG could run scripts.

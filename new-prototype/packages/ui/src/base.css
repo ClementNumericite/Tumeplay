@@ -7,6 +7,9 @@
     line-height: var(--lh-body);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* Keeps focused or anchored elements clear of the sticky header and sticky action bars (WCAG 2.4.11). */
+    scroll-padding-block: calc(var(--header-h) + var(--space-3))
+      calc(var(--hit-min) + var(--space-8));
   }
 
   body {

@@ -1,4 +1,4 @@
-import { IconInfo, LinkButton } from "@repo/ui";
+import { IconInfo, LinkButton, typo } from "@repo/ui";
 import Link from "next/link";
 import { ContentColumn } from "@/components/shell/ContentColumn";
 import { StatusScreen } from "@/components/shell/StatusScreen";
@@ -16,8 +16,9 @@ export default function ReferentNotFound() {
         }
         data-testid="not-found"
       >
-        Cette page n'existe pas ou n'est plus disponible. La commande que vous cherchez a peut-être
-        été retirée par un autre référent.
+        {typo(
+          "Cette page n'existe pas ou n'est plus disponible. La commande que vous cherchez n'est peut-être pas rattachée à votre structure.",
+        )}
       </StatusScreen>
     </ContentColumn>
   );

@@ -15,6 +15,7 @@ export {
 } from "./components/Button";
 export { Card, type CardProps } from "./components/Card";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
+export { FieldError } from "./components/FieldShell";
 export {
   Chip,
   ToggleChip,

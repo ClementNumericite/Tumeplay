@@ -105,7 +105,9 @@ export function RadioCards({
                   <span className="tmp-radio-cards__mark" aria-hidden="true">
                     <IconCheck className="tmp-radio-cards__tick" />
                   </span>
-                ) : null}
+                ) : (
+                  <IconCheck className="tmp-radio-cards__pill-tick" aria-hidden="true" />
+                )}
                 <span className="tmp-radio-cards__text">
                   <span className="tmp-radio-cards__label">{option.label}</span>
                   {option.description ? (

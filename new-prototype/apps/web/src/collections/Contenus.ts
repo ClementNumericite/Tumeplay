@@ -4,6 +4,7 @@ import { legacyIdField } from "../fields/legacy-id";
 import { trancheAgeOptions } from "../fields/options";
 import { validateHttpUrl } from "../fields/validators";
 import { editor } from "../lib/editor";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 export const Contenus: CollectionConfig = {
   slug: "contenus",
@@ -15,6 +16,7 @@ export const Contenus: CollectionConfig = {
   },
   defaultSort: "ordre",
   access: { read: staff, create: editors, update: editors, delete: editors },
+  hooks: revalidateCollection,
   fields: [
     { name: "titre", type: "text", label: "Titre", required: true },
     { name: "texte", type: "richText", label: "Texte", required: true, editor },

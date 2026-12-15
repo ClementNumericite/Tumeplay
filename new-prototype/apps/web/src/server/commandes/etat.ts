@@ -60,6 +60,75 @@ export async function eraseOrderPersonalData(
   });
 }
 
+export type StatusChangeOrder = {
+  statut: StatutCommande;
+  sessionId: number | null;
+  pointsDepenses: number | null;
+  creneauDebut: Date;
+  trancheAge: Commande["trancheAge"];
+  origine: Commande["origine"];
+  communeId: number | null;
+  referentId: number | null;
+  boxId: number | null;
+  historique: NonNullable<Commande["historique"]>;
+};
+
+/**
+ * The rules of one allowed status change, shared by `transitionOrder` and the back-office hook:
+ * refund, date, cancellation fields, erasure, history entry (returned) and event (logged in `tx`).
+ */
+export async function applyStatusChange(
+  order: StatusChangeOrder,
+  to: StatutCommande,
+  options: { acteur: Acteur; detail?: string; motif?: string | null; tx: Tx; now: Date },
+): Promise<{ data: OrderChanges & Pick<Commande, "statut" | "historique">; pointsRendus: number }> {
+  const { acteur, tx, now } = options;
+  const nowIso = now.toISOString();
+  const points = order.pointsDepenses ?? 0;
+  let pointsRendus = 0;
+  if (
+    to === "annulee" &&
+    refundsPoints(order.statut, acteur) &&
+    (acteur !== "jeune" || now.getTime() < order.creneauDebut.getTime()) &&
+    order.sessionId !== null &&
+    points > 0
+  ) {
+    const refund = await creditPoints(order.sessionId, points, tx);
+    if (refund.ok) pointsRendus = points;
+  }
+  const detail =
+    [options.detail, pointsRendus > 0 ? `${pointsRendus} points rendus` : undefined]
+      .filter(Boolean)
+      .join(" · ") || null;
+  const dateField = DATE_DU_STATUT[to];
+  const eventType = EVENEMENT_DU_STATUT[to];
+  if (eventType) {
+    await logEvent(
+      eventType,
+      {
+        session: order.sessionId,
+        trancheAge: order.trancheAge,
+        origine: order.origine,
+        commune: order.communeId,
+        referent: order.referentId,
+        box: order.boxId,
+        valeur: pointsRendus > 0 ? pointsRendus : null,
+      },
+      { tx },
+    );
+  }
+  return {
+    pointsRendus,
+    data: {
+      statut: to,
+      ...(dateField ? { [dateField]: nowIso } : {}),
+      ...(to === "annulee" ? { annuleePar: acteur, annulationMotif: options.motif ?? null } : {}),
+      ...(STATUTS_FINAUX.includes(to) ? personalDataErasure(nowIso) : {}),
+      historique: [...order.historique, { date: nowIso, statut: to, acteur, detail }],
+    },
+  };
+}
+
 /**
  * The only way the application changes a status: row lock, allowed transition, date, history,
  * refund, erasure on final states and event, in `options.tx` or its own transaction.
@@ -78,7 +147,6 @@ export async function transitionOrder(
 ): Promise<TransitionResult> {
   if (!STATUTS_COMMANDE.includes(to)) throw new RangeError(`Unknown order status ${to}`);
   const now = options.now ?? new Date();
-  const nowIso = now.toISOString();
   return inTransaction(options.tx, async (tx) => {
     const [row] = await query<LockedOrder>(
       sql`select statut::text as statut, session_id, points_depenses::int as points_depenses,
@@ -99,19 +167,6 @@ export async function transitionOrder(
       };
     }
 
-    let pointsRendus = 0;
-    const beforeSlot = now.getTime() < new Date(row.creneau_debut).getTime();
-    if (
-      to === "annulee" &&
-      refundsPoints(from, options.acteur) &&
-      (options.acteur !== "jeune" || beforeSlot) &&
-      row.session_id !== null &&
-      (row.points_depenses ?? 0) > 0
-    ) {
-      const refund = await creditPoints(row.session_id, row.points_depenses ?? 0, tx);
-      if (refund.ok) pointsRendus = row.points_depenses ?? 0;
-    }
-
     const payload = await getPayload();
     const current = await payload.findByID({
       collection: "commandes",
@@ -120,47 +175,29 @@ export async function transitionOrder(
       select: { historique: true },
       req: tx.req,
     });
-    const detail =
-      [options.detail, pointsRendus > 0 ? `${pointsRendus} points rendus` : undefined]
-        .filter(Boolean)
-        .join(" · ") || null;
-    const dateField = DATE_DU_STATUT[to];
+    const { data, pointsRendus } = await applyStatusChange(
+      {
+        statut: from,
+        sessionId: row.session_id,
+        pointsDepenses: row.points_depenses,
+        creneauDebut: new Date(row.creneau_debut),
+        trancheAge: row.tranche_age,
+        origine: row.origine,
+        communeId: row.commune_id,
+        referentId: row.referent_id,
+        boxId: row.box_id,
+        historique: current.historique ?? [],
+      },
+      to,
+      { ...options, tx, now },
+    );
     const commande = await payload.update({
       collection: "commandes",
       id: orderId,
-      data: {
-        ...options.changes,
-        statut: to,
-        ...(dateField ? { [dateField]: nowIso } : {}),
-        ...(to === "annulee"
-          ? { annuleePar: options.acteur, annulationMotif: options.motif ?? null }
-          : {}),
-        ...(STATUTS_FINAUX.includes(to) ? personalDataErasure(nowIso) : {}),
-        historique: [
-          ...(current.historique ?? []),
-          { date: nowIso, statut: to, acteur: options.acteur, detail },
-        ],
-      },
+      data: { ...options.changes, ...data },
       depth: 0,
       req: tx.req,
     });
-
-    const eventType = EVENEMENT_DU_STATUT[to];
-    if (eventType) {
-      await logEvent(
-        eventType,
-        {
-          session: row.session_id,
-          trancheAge: row.tranche_age,
-          origine: row.origine,
-          commune: row.commune_id,
-          referent: row.referent_id,
-          box: row.box_id,
-          valeur: pointsRendus > 0 ? pointsRendus : null,
-        },
-        { tx },
-      );
-    }
     return { ok: true, commande, from, pointsRendus };
   });
 }

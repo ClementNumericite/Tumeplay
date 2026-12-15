@@ -1,64 +1,46 @@
-import { LinkButton, TextField } from "@repo/ui";
+import "@/components/contenus/contenus.css";
+import { EmptyState, LinkButton, typo } from "@repo/ui";
 import Link from "next/link";
+import { LieuxBanner } from "@/components/contenus/LieuxBanner";
+import { ThemeCard } from "@/components/contenus/ThemeCard";
 import { ContentColumn } from "@/components/shell/ContentColumn";
-import { FormActions } from "@/components/shell/FormActions";
 import { PageTitle } from "@/components/shell/PageTitle";
-import { Section } from "@/components/shell/Section";
-import { PointsDemo } from "./points-demo";
+import { getAccueil, getThemes } from "@/server/contenus";
 
-export default function HomePage() {
+export default async function AccueilPage() {
+  const [accueil, themes] = await Promise.all([getAccueil(), getThemes()]);
   return (
-    <ContentColumn data-testid="home-placeholder">
+    <ContentColumn width="wide" data-testid="home">
       <PageTitle
-        back={{ href: "/" }}
-        title="Choisis le mode de retrait"
-        intro={
-          <>
-            <p>
-              Choisis le référent chez qui tu souhaites retirer ta box. Le référent est là pour
-              t'écouter et répondre à tes questions. Pas de panique, 100% confidentialité, 0% stress
-              !
-            </p>
-            <p>
-              Les référents en milieu scolaire sont uniquement accessibles aux élèves de ces
-              établissements.
-            </p>
-          </>
-        }
+        title={typo(accueil.titre)}
+        intro={accueil.intro ? typo(accueil.intro) : undefined}
+        data-testid="home-title"
       />
-      <FormActions>
-        <LinkButton href="/commande/referent" linkComponent={Link}>
-          Chez un référent
-        </LinkButton>
-        <PointsDemo />
-      </FormActions>
-      <Section
-        title="Complète tes informations"
-        description="Page temporaire : le site jeunes arrive bientôt."
-        className="mt-10"
-      >
-        <TextField label="Prénom" name="prenom" placeholder="Ton prénom" required />
-        <TextField
-          label="Numéro de téléphone"
-          name="telephone"
-          type="tel"
-          placeholder="06 94 12 34 56"
-          description="Tu recevras un SMS pour confirmer ta commande."
-          required
-        />
-        <FormActions
-          sticky
-          note={
-            <p className="tmp-mention">
-              * Champs obligatoires pour le suivi et la réception de ta commande
-            </p>
-          }
+      <section aria-label="Thèmes">
+        {themes.length > 0 ? (
+          <ul className="tmp-home__themes" data-testid="home-themes">
+            {themes.map((theme, index) => (
+              <ThemeCard key={theme.id} theme={theme} index={index} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Les thèmes arrivent bientôt">
+            {typo("Reviens un peu plus tard : de nouveaux contenus sont en préparation.")}
+          </EmptyState>
+        )}
+      </section>
+      <div className="tmp-home__more">
+        <LieuxBanner />
+        <LinkButton
+          href="/bienvenue"
+          linkComponent={Link}
+          variant="ghost"
+          size="md"
+          data-testid="home-onboarding-link"
         >
-          <LinkButton href="/commande/recapitulatif" linkComponent={Link} block>
-            Suivant
-          </LinkButton>
-        </FormActions>
-      </Section>
+          Revoir la présentation
+        </LinkButton>
+      </div>
     </ContentColumn>
   );
 }

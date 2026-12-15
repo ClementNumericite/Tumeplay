@@ -162,12 +162,13 @@ describe("transitionOrder: rules", () => {
     expect(result.commande.statut).toBe("confirmee");
   });
 
-  it("lets only one of two concurrent transitions win", async () => {
+  it("lets only one of concurrent transitions to a final status win", async () => {
     const order = await createOrder({ statut: "confirmee", referent, box });
+    // Only final targets: after `non_venu`, a later `remise` or `annulee` would rightly succeed.
     const results = await Promise.all([
       transitionOrder(order.id, "remise", { acteur: "referent" }),
       transitionOrder(order.id, "annulee", { acteur: "referent" }),
-      transitionOrder(order.id, "non_venu", { acteur: "systeme" }),
+      transitionOrder(order.id, "annulee", { acteur: "systeme" }),
     ]);
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(await historyOf(order.id)).toHaveLength(2);

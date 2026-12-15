@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { editors, staff } from "../access";
 import { validateHttpUrl } from "../fields/validators";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 export const LieuxUtiles: CollectionConfig = {
   slug: "lieux-utiles",
@@ -13,6 +14,7 @@ export const LieuxUtiles: CollectionConfig = {
   },
   defaultSort: "ordre",
   access: { read: staff, create: editors, update: editors, delete: editors },
+  hooks: revalidateCollection,
   fields: [
     { name: "nom", type: "text", label: "Nom", required: true },
     {

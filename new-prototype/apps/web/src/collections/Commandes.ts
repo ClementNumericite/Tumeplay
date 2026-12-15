@@ -1,18 +1,11 @@
-import { type PostgresAdapter, sql } from "@payloadcms/db-postgres";
-import { canTransition, LIBELLES_STATUT, refundsPoints } from "@repo/domain";
+import type { PostgresAdapter } from "@payloadcms/db-postgres";
+import { canTransition, LIBELLES_STATUT } from "@repo/domain";
 import {
   type CollectionBeforeChangeHook,
   type CollectionConfig,
   type Field,
-  type PayloadRequest,
   ValidationError,
 } from "payload";
-import {
-  DATE_DU_STATUT,
-  EVENEMENT_DU_STATUT,
-  personalDataErasure,
-  STATUTS_FINAUX,
-} from "../lib/commandes";
 import type { Commande } from "../payload-types";
 import { admin, adminField, nobody, nobodyField, supervisors } from "../access";
 import {
@@ -30,19 +23,10 @@ function relationId(value: RelationValue): number | null {
   return typeof value === "number" ? value : value.id;
 }
 
-async function refundSession(req: PayloadRequest, sessionId: number, points: number) {
-  const adapter = req.payload.db as unknown as PostgresAdapter;
-  const transactionID = await req.transactionID;
-  const db =
-    (transactionID !== undefined && adapter.sessions[transactionID]?.db) || adapter.drizzle;
-  const result = await db.execute(
-    sql`update sessions_jeunes set points = coalesce(points, 0) + ${points}, updated_at = now()
-         where id = ${sessionId} returning id`,
-  );
-  return result.rows.length > 0;
-}
-
-/** Staff status changes follow the same rules as `transitionOrder` (history, refund, erasure, event). */
+/**
+ * Staff status changes go through the order state core (`applyStatusChange`, shared with
+ * `transitionOrder`) inside the request's transaction; server code calls `transitionOrder` itself.
+ */
 const trackStatusChange: CollectionBeforeChangeHook<Commande> = async ({
   data,
   operation,
@@ -69,51 +53,37 @@ const trackStatusChange: CollectionBeforeChangeHook<Commande> = async ({
     );
   }
   if (req.user?.collection !== "users") return data;
-  const now = new Date().toISOString();
-  const sessionId = relationId(originalDoc.session);
-  const points = Number(originalDoc.pointsDepenses ?? 0);
-  const refunded =
-    to === "annulee" &&
-    refundsPoints(from, "equipe") &&
-    sessionId !== null &&
-    points > 0 &&
-    (await refundSession(req, sessionId, points));
-  const dateField = DATE_DU_STATUT[to];
-  const eventType = EVENEMENT_DU_STATUT[to];
-  if (eventType) {
-    await req.payload.create({
-      collection: "evenements",
-      data: {
-        type: eventType,
-        session: sessionId === null ? null : String(sessionId),
-        trancheAge: originalDoc.trancheAge,
-        origine: originalDoc.origine,
-        commune: relationId(originalDoc.commune),
-        referent: relationId(originalDoc.referent),
-        box: relationId(originalDoc.box),
-        valeur: refunded ? points : null,
-      },
-      depth: 0,
-      req,
-    });
+  const transactionID = await req.transactionID;
+  const adapter = req.payload.db as unknown as PostgresAdapter;
+  const session = transactionID === undefined ? undefined : adapter.sessions[transactionID];
+  if (transactionID === undefined || !session) {
+    throw new Error("A back-office status change needs the request transaction");
   }
-  return {
-    ...data,
-    ...(dateField ? { [dateField]: now } : {}),
-    ...(to === "annulee" ? { annuleePar: "equipe" as const } : {}),
-    ...(STATUTS_FINAUX.includes(to) ? personalDataErasure(now) : {}),
-    historique: [
-      ...(originalDoc.historique ?? []),
-      {
-        date: now,
-        statut: to,
-        acteur: "equipe" as const,
-        detail: ["Modifié depuis le back-office", refunded ? `${points} points rendus` : null]
-          .filter(Boolean)
-          .join(" · "),
-      },
-    ],
-  };
+  // Imported at run time: the state core reaches the Payload instance, which imports this file.
+  const { applyStatusChange } = await import("../server/commandes/etat");
+  const { data: changes } = await applyStatusChange(
+    {
+      statut: from,
+      sessionId: relationId(originalDoc.session),
+      pointsDepenses: originalDoc.pointsDepenses ?? null,
+      creneauDebut: new Date(originalDoc.creneauDebut),
+      trancheAge: originalDoc.trancheAge,
+      origine: originalDoc.origine,
+      communeId: relationId(originalDoc.commune),
+      referentId: relationId(originalDoc.referent),
+      boxId: relationId(originalDoc.box),
+      historique: originalDoc.historique ?? [],
+    },
+    to,
+    {
+      acteur: "equipe",
+      detail: "Modifié depuis le back-office",
+      motif: data.annulationMotif ?? originalDoc.annulationMotif ?? null,
+      tx: { req: { transactionID }, db: session.db },
+      now: new Date(),
+    },
+  );
+  return { ...data, ...changes };
 };
 
 const locked = { access: { update: nobodyField }, admin: { readOnly: true } } as const;
@@ -135,7 +105,7 @@ export const Commandes: CollectionConfig = {
   admin: {
     group: "Suivi",
     useAsTitle: "code",
-    defaultColumns: ["code", "statut", "box", "referent", "creneauDebut", "commune", "trancheAge"],
+    defaultColumns: ["code", "statut", "box", "referent", "creneauGuyane", "commune", "trancheAge"],
     listSearchableFields: ["code"],
     description:
       "Commandes de box. Le prénom et le téléphone sont effacés après la remise, l'expiration ou l'annulation.",
@@ -214,6 +184,27 @@ export const Commandes: CollectionConfig = {
           admin: { ...locked.admin, date: { pickerAppearance: "dayAndTime" } },
         },
       ],
+    },
+    {
+      name: "creneauGuyane",
+      type: "ui",
+      label: "Créneau (heure de Guyane)",
+      admin: {
+        components: {
+          Field: "/components/admin/CreneauGuyane#CreneauGuyaneField",
+          Cell: "/components/admin/CreneauGuyane#CreneauGuyaneCell",
+        },
+      },
+    },
+    {
+      name: "datesGuyane",
+      type: "ui",
+      label: "Dates clés (heure de Guyane)",
+      admin: {
+        position: "sidebar",
+        disableListColumn: true,
+        components: { Field: "/components/admin/CreneauGuyane#DatesGuyaneField" },
+      },
     },
     {
       name: "prenom",

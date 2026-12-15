@@ -55,8 +55,9 @@ export async function consume(
 type HeaderReader = { get(name: string): string | null };
 
 /**
- * The client's IP from the first `x-forwarded-for` hop, only when TRUST_PROXY is on; otherwise
- * null (Next exposes no socket address), and callers skip IP-based limits.
+ * The client's IP as seen by the trusted reverse proxy (last `x-forwarded-for` hop: earlier hops
+ * are written by the client), only when TRUST_PROXY is on; otherwise null (Next exposes no socket
+ * address), and callers skip IP-based limits.
  */
 export async function clientIp(
   source?: HeaderReader,
@@ -64,11 +65,9 @@ export async function clientIp(
 ): Promise<string | null> {
   if (!trustProxy) return null;
   const reader = source ?? (await headers());
-  const first = reader.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (!first) return null;
-  const withoutPort = /^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(first)
-    ? first.replace(/:\d+$/, "")
-    : first;
+  const last = reader.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  if (!last) return null;
+  const withoutPort = /^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(last) ? last.replace(/:\d+$/, "") : last;
   const address = withoutPort.replace(/^\[(.*)\]$/, "$1");
   return isIP(address) ? address : null;
 }

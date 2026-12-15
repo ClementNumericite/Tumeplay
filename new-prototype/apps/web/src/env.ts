@@ -22,7 +22,7 @@ const envSchema = z
     POSTGRESQL_ADDON_URI: optionalText,
     DATABASE_PUSH: z
       .enum(["true", "false"])
-      .default("true")
+      .default("false")
       .transform((value) => value === "true"),
     PAYLOAD_SECRET: z.string().min(32, "PAYLOAD_SECRET must hold at least 32 characters"),
     APP_URL: z.url().default("http://localhost:3000"),

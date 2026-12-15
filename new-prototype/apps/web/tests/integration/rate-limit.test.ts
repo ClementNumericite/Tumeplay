@@ -47,9 +47,10 @@ describe("clientIp", () => {
     expect(await clientIp(headers("203.0.113.9"), false)).toBeNull();
   });
 
-  it("reads the first hop when trusted", async () => {
-    expect(await clientIp(headers("203.0.113.9, 10.0.0.1"), true)).toBe("203.0.113.9");
-    expect(await clientIp(headers(" 2001:db8::1 , 10.0.0.1"), true)).toBe("2001:db8::1");
+  it("reads the hop written by the trusted proxy, never one the client sent", async () => {
+    expect(await clientIp(headers("203.0.113.9"), true)).toBe("203.0.113.9");
+    expect(await clientIp(headers("6.6.6.6, 203.0.113.9"), true)).toBe("203.0.113.9");
+    expect(await clientIp(headers("6.6.6.6 , 2001:db8::1 "), true)).toBe("2001:db8::1");
     expect(await clientIp(headers("203.0.113.9:51234"), true)).toBe("203.0.113.9");
     expect(await clientIp(headers("[2001:db8::2]"), true)).toBe("2001:db8::2");
     expect(await clientIp(headers("not-an-ip"), true)).toBeNull();

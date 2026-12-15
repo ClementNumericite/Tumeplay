@@ -25,10 +25,24 @@ describe("typo", () => {
     expect(typo("le bouton « Suivant » est là")).toBe(`le bouton «${NBSP}Suivant${NBSP}» est là`);
   });
 
+  it("turns paired straight double quotes into French guillemets", () => {
+    expect(typo('Livret "Découvre ton corps" (français)')).toBe(
+      `Livret «${NBSP}Découvre ton corps${NBSP}» (français)`,
+    );
+    expect(typo('un seul " guillemet')).toBe('un seul " guillemet');
+  });
+
   it("curls apostrophes between letters only", () => {
     expect(typo("L'IVG, c'est aujourd'hui")).toBe("L’IVG, c’est aujourd’hui");
     expect(typo("'cité'")).toBe("'cité'");
     expect(typo("5' de marche")).toBe("5' de marche");
+  });
+
+  it("keeps number ranges and units together", () => {
+    expect(typo("18 – 24 ans")).toBe(`18${NBSP}–${NBSP}24${NBSP}ans`);
+    expect(typo("Tu as 1 500 points, 3 places")).toBe(`Tu as 1 500${NBSP}points, 3${NBSP}places`);
+    expect(typo("dans 7 jours ou 15 min")).toBe(`dans 7${NBSP}jours ou 15${NBSP}min`);
+    expect(typo("les 3 anses")).toBe("les 3 anses");
   });
 
   it("keeps hours together", () => {

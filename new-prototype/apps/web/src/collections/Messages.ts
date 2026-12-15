@@ -33,6 +33,7 @@ export const Messages: CollectionConfig = {
         { label: "Alerte référent", value: "alerte_referent" },
         { label: "Commande annulée", value: "commande_annulee" },
         { label: "Commande reprogrammée", value: "commande_reprogrammee" },
+        { label: "Réinitialisation du mot de passe", value: "reinitialisation_mot_de_passe" },
       ],
     },
     { name: "destinataireMasque", type: "text", label: "Destinataire (masqué)" },

@@ -1,23 +1,35 @@
-import { Button, TextField } from "@repo/ui";
+import "@/components/referent/referent.css";
+import { Alert, typo } from "@repo/ui";
 import type { Metadata } from "next";
-import { FormActions } from "@/components/shell/FormActions";
+import { redirect } from "next/navigation";
+import { LoginForm } from "@/components/referent/LoginForm";
+import { currentReferent } from "@/server/referent";
 
 export const metadata: Metadata = { title: "Connexion à l'espace référent" };
 
-export default function ConnexionPage() {
+type Props = { searchParams: Promise<{ deconnecte?: string; reinitialise?: string }> };
+
+export default async function ConnexionPage({ searchParams }: Props) {
+  if (await currentReferent()) redirect("/referent");
+  const { deconnecte, reinitialise } = await searchParams;
   return (
-    <div className="flex flex-col gap-5" data-testid="referent-login-placeholder">
+    <div className="ref-stack" data-testid="referent-login">
       <h1 className="tmp-title-l">Connexion</h1>
-      <p className="m-0">
-        Connectez-vous avec l'adresse e-mail et le mot de passe transmis par l'équipe TuMePlay.
+      {reinitialise ? (
+        <Alert tone="success" announce>
+          {typo("Votre mot de passe a été modifié. Connectez-vous avec le nouveau mot de passe.")}
+        </Alert>
+      ) : deconnecte ? (
+        <Alert tone="info" announce>
+          {typo("Vous avez quitté l'espace référent.")}
+        </Alert>
+      ) : null}
+      <p>
+        {typo(
+          "Connectez-vous avec l'adresse e-mail et le mot de passe transmis par l'équipe TuMePlay.",
+        )}
       </p>
-      <TextField label="Adresse e-mail" type="email" autoComplete="username" disabled />
-      <TextField label="Mot de passe" type="password" autoComplete="current-password" disabled />
-      <FormActions className="mt-0">
-        <Button block disabled>
-          Se connecter
-        </Button>
-      </FormActions>
+      <LoginForm />
     </div>
   );
 }

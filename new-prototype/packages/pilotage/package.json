@@ -1,0 +1,29 @@
+{
+  "name": "@repo/pilotage",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "check-types": "tsc7 --noEmit",
+    "views:install": "tsx scripts/install-views.ts",
+    "role:create": "tsx scripts/create-readonly-role.ts",
+    "metabase:provision": "tsx metabase/provision.ts"
+  },
+  "dependencies": {
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

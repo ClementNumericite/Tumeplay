@@ -5,11 +5,18 @@ import {
   validateClosures,
   validateWeeklySlots,
 } from "@repo/domain";
-import type { CollectionAfterLoginHook, CollectionConfig } from "payload";
+import {
+  AuthenticationError,
+  type CollectionAfterLoginHook,
+  type CollectionBeforeLoginHook,
+  type CollectionConfig,
+} from "payload";
 import { admin, adminField, supervisors } from "../access";
+import { env } from "../env";
 import { jourOptions } from "../fields/options";
 import { enforcePasswordPolicy } from "../hooks/password-policy";
 import { preventDeleteWhenReferenced } from "../hooks/prevent-delete";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 type SlotRow = {
   jour?: string | null;
@@ -60,6 +67,15 @@ const recordLogin: CollectionAfterLoginHook = async ({ req, user }) => {
   return user;
 };
 
+const refuseInactive: CollectionBeforeLoginHook = ({ req, user }) => {
+  if (user.actif === false) throw new AuthenticationError(req.t);
+  return user;
+};
+
+export function resetPasswordUrl(token: string): string {
+  return `${env.APP_URL}/referent/mot-de-passe/${encodeURIComponent(token)}`;
+}
+
 export const Referents: CollectionConfig = {
   slug: "referents",
   labels: { singular: "Référent", plural: "Référents" },
@@ -76,7 +92,20 @@ export const Referents: CollectionConfig = {
     maxLoginAttempts: 5,
     lockTime: 15 * 60 * 1000,
     cookies: { sameSite: "Lax", secure: process.env.NODE_ENV === "production" },
+    forgotPassword: {
+      expiration: 60 * 60 * 1000,
+      generateEmailSubject: () => "Réinitialisation de votre mot de passe – TuMePlay",
+      generateEmailHTML: (args) =>
+        `<p>Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) : <a href="${resetPasswordUrl(args?.token ?? "")}">${resetPasswordUrl(args?.token ?? "")}</a></p>`,
+    },
   },
+  // The espace référent forms (rate-limited, same answer whether the account exists or not)
+  // replace Payload's open endpoints, whose lockout message reveals existing addresses.
+  endpoints: ["/forgot-password", "/login"].map((path) => ({
+    path,
+    method: "post" as const,
+    handler: () => Response.json({ message: "Utilisez l'espace référent." }, { status: 403 }),
+  })),
   access: {
     admin: () => false,
     read: supervisors,
@@ -86,6 +115,7 @@ export const Referents: CollectionConfig = {
     unlock: admin,
   },
   hooks: {
+    ...revalidateCollection,
     beforeValidate: [enforcePasswordPolicy],
     beforeDelete: [
       preventDeleteWhenReferenced([
@@ -93,6 +123,7 @@ export const Referents: CollectionConfig = {
         { collection: "stocks", field: "referent", label: "lignes de stock" },
       ]),
     ],
+    beforeLogin: [refuseInactive],
     afterLogin: [recordLogin],
   },
   fields: [

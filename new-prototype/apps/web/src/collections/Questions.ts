@@ -3,6 +3,7 @@ import { editors, staff } from "../access";
 import { legacyIdField } from "../fields/legacy-id";
 import { trancheAgeOptions } from "../fields/options";
 import { preventDeleteWhenReferenced } from "../hooks/prevent-delete";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 type Reponse = { libelle?: string | null; correcte?: boolean | null; neutre?: boolean | null };
 type QuestionShape = { type?: string | null; bonneReponse?: string | null };
@@ -47,6 +48,7 @@ export const Questions: CollectionConfig = {
   },
   access: { read: staff, create: editors, update: editors, delete: editors },
   hooks: {
+    ...revalidateCollection,
     beforeChange: [keepRelevantAnswers],
     beforeDelete: [
       preventDeleteWhenReferenced([{ collection: "avis", field: "question", label: "avis" }]),

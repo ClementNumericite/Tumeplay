@@ -9,6 +9,9 @@ catalogs:
     '@payloadcms/db-postgres':
       specifier: 3.96.0
       version: 3.96.0
+    '@payloadcms/email-nodemailer':
+      specifier: 3.96.0
+      version: 3.96.0
     '@payloadcms/next':
       specifier: 3.96.0
       version: 3.96.0
@@ -104,6 +107,9 @@ importers:
       '@payloadcms/db-postgres':
         specifier: 'catalog:'
         version: 3.96.0(payload@3.96.0(graphql@16.15.0)(typescript@6.0.3))
+      '@payloadcms/email-nodemailer':
+        specifier: 'catalog:'
+        version: 3.96.0(payload@3.96.0(graphql@16.15.0)(typescript@6.0.3))
       '@payloadcms/next':
         specifier: 'catalog:'
         version: 3.96.0(@types/react@19.3.4)(graphql@16.15.0)(monaco-editor@0.58.0)(next@16.5.1(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.77.4))(payload@3.96.0(graphql@16.15.0)(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
@@ -122,6 +128,9 @@ importers:
       '@repo/legacy-import':
         specifier: workspace:*
         version: link:../../packages/legacy-import
+      '@repo/pilotage':
+        specifier: workspace:*
+        version: link:../../packages/pilotage
       '@repo/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -201,6 +210,31 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.8
+      '@types/pg':
+        specifier: 'catalog:'
+        version: 8.23.1
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@22.20.8)(happy-dom@20.14.6)(vite@8.4.3(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.77.4)(tsx@4.23.16))
+
+  packages/pilotage:
+    dependencies:
+      pg:
+        specifier: 'catalog:'
+        version: 8.23.1
     devDependencies:
       '@repo/typescript-config':
         specifier: workspace:*
@@ -1657,6 +1691,12 @@ packages:
     peerDependencies:
       payload: 3.96.0
 
+  '@payloadcms/email-nodemailer@3.96.0':
+    resolution: {integrity: sha512-JU9MuDoL3/QLxYJxz06aH0BFEC2I5asu+5Vl485bgGfeQHNWjeG1wy8QlGKhzJj0ht+D4iB7uT2t34IqLn8TzA==}
+    engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
+    peerDependencies:
+      payload: 3.96.0
+
   '@payloadcms/graphql@3.96.0':
     resolution: {integrity: sha512-hPrFz0GLjLnUM/6xFEX0RK3JC3k0a+L11vKHj4QP6njUUYinrOrkpY6o3nyExknnvCmFuAMlTjVZpWuVaPVEgw==}
     hasBin: true
@@ -2975,6 +3015,10 @@ packages:
         optional: true
       sass:
         optional: true
+
+  nodemailer@10.6.7:
+    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+    engines: {node: '>=20.0.0'}
 
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
@@ -4732,6 +4776,11 @@ snapshots:
       - sql.js
       - sqlite3
 
+  '@payloadcms/email-nodemailer@3.96.0(payload@3.96.0(graphql@16.15.0)(typescript@6.0.3))':
+    dependencies:
+      nodemailer: 10.6.7
+      payload: 3.96.0(graphql@16.15.0)(typescript@6.0.3)
+
   '@payloadcms/graphql@3.96.0(graphql@16.15.0)(payload@3.96.0(graphql@16.15.0)(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
       graphql: 16.15.0
@@ -6020,6 +6069,8 @@ snapshots:
       - '@next/safe-image-optimization-wasm32'
       - '@types/node'
       - babel-plugin-macros
+
+  nodemailer@10.6.7: {}
 
   normalize-path@3.0.0: {}
 

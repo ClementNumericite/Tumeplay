@@ -119,6 +119,24 @@
     box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
   }
 
+  .tmp-radio-cards__pill-tick {
+    display: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__text {
+    flex: 0 1 auto;
+  }
+
+  .tmp-radio-cards--pill
+    .tmp-radio-cards__input:checked
+    + .tmp-radio-cards__option
+    .tmp-radio-cards__pill-tick {
+    display: block;
+  }
+
   .tmp-radio-cards--card .tmp-radio-cards__option {
     padding: var(--space-3) var(--space-4);
     border: var(--border-w-strong) solid transparent;

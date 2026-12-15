@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload";
 import { editors, staff } from "../access";
 import { validateSlug } from "../fields/validators";
 import { editor } from "../lib/editor";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -13,6 +14,7 @@ export const Pages: CollectionConfig = {
     description: "Pages annexes du site : mentions-legales, charte, contact.",
   },
   access: { read: staff, create: editors, update: editors, delete: editors },
+  hooks: revalidateCollection,
   fields: [
     {
       name: "slug",

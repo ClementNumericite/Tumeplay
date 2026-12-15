@@ -3,6 +3,7 @@ import { editors, staff } from "../access";
 import { legacyIdField } from "../fields/legacy-id";
 import { validateSlug } from "../fields/validators";
 import { preventDeleteWhenReferenced } from "../hooks/prevent-delete";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 export const Themes: CollectionConfig = {
   slug: "themes",
@@ -15,6 +16,7 @@ export const Themes: CollectionConfig = {
   defaultSort: "ordre",
   access: { read: staff, create: editors, update: editors, delete: editors },
   hooks: {
+    ...revalidateCollection,
     beforeDelete: [
       preventDeleteWhenReferenced([
         { collection: "contenus", field: "theme", label: "contenus" },

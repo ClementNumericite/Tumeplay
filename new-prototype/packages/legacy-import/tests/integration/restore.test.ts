@@ -6,7 +6,13 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectionForTools, restoreBackup, type RestoreReport } from "../../src/restore/restore";
 import { quoteIdent } from "../../src/sql";
-import { databaseAvailable, fixture, TEST_DATABASE_URI, uniqueName } from "./database";
+import {
+  databaseAvailable,
+  dropDatabase,
+  fixture,
+  TEST_DATABASE_URI,
+  uniqueName,
+} from "./database";
 
 const PERSONAL_TABLES_SQL = `
 CREATE TABLE contact (id integer PRIMARY KEY, name text, phone text);
@@ -96,7 +102,7 @@ describe.skipIf(!ready)("restoreBackup with an allow-list", () => {
 
   afterAll(async () => {
     for (const name of [source, target, truncatedTarget]) {
-      await admin.query(`drop database if exists ${quoteIdent(name)} with (force)`);
+      await dropDatabase(admin, name);
     }
     await admin.end();
     rmSync(directory, { recursive: true, force: true });

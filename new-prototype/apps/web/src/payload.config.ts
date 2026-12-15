@@ -2,8 +2,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { postgresAdapter, sql } from "@payloadcms/db-postgres";
 import { index, uniqueIndex } from "@payloadcms/db-postgres/drizzle/pg-core";
+import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { fr } from "@payloadcms/translations/languages/fr";
 import { buildConfig } from "payload";
+import { hasRole } from "./access";
 import sharp from "sharp";
 import { Avis } from "./collections/Avis";
 import { Boxes } from "./collections/Boxes";
@@ -28,6 +30,7 @@ import { Users } from "./collections/Users";
 import { env } from "./env";
 import { Accueil } from "./globals/Accueil";
 import { Parametres } from "./globals/Parametres";
+import { jobs } from "./jobs";
 import { editor } from "./lib/editor";
 import { migrations } from "./migrations";
 
@@ -37,6 +40,14 @@ function tableOf<T>(tables: Record<string, T | undefined>, name: string): T {
   const table = tables[name];
   if (!table) throw new Error(`Unknown table ${name}`);
   return table;
+}
+
+/** "Name <address>" or a bare address, as in EMAIL_FROM. */
+function parseSender(from: string): { defaultFromName: string; defaultFromAddress: string } {
+  const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from);
+  return match
+    ? { defaultFromName: match[1] || "TuMePlay Guyane", defaultFromAddress: match[2] ?? from }
+    : { defaultFromName: "TuMePlay Guyane", defaultFromAddress: from.trim() };
 }
 
 export default buildConfig({
@@ -56,8 +67,39 @@ export default buildConfig({
     importMap: { baseDir: path.resolve(dirname) },
     meta: {
       titleSuffix: " - TuMePlay back-office",
+      description: "Back-office de TuMePlay Guyane : contenus, réseau des référents et pilotage.",
+      icons: [{ rel: "icon", type: "image/png", url: "/icons/icon-192.png" }],
       robots: "noindex, nofollow",
       defaultOGImageType: "off",
+    },
+    components: {
+      graphics: { Logo: "/components/admin/Logo", Icon: "/components/admin/Icon" },
+      afterNavLinks: ["/components/admin/PilotageNavLink"],
+      views: {
+        pilotage: {
+          Component: "/components/admin/PilotageView#PilotageView",
+          path: "/pilotage",
+          exact: true,
+          meta: { title: "Tableau de pilotage" },
+        },
+      },
+    },
+    dashboard: {
+      widgets: [
+        {
+          slug: "pilotage",
+          Component: "/components/admin/PilotageWidget",
+          minWidth: "small",
+          maxWidth: "large",
+        },
+      ],
+      defaultLayout: ({ req }) =>
+        hasRole(req.user, "admin", "pilotage")
+          ? [
+              { widgetSlug: "pilotage", width: "medium" },
+              { widgetSlug: "collections", width: "full" },
+            ]
+          : [{ widgetSlug: "collections", width: "full" }],
     },
   },
   collections: [
@@ -83,7 +125,18 @@ export default buildConfig({
     Users,
   ],
   globals: [Accueil, Parametres],
+  jobs,
   editor,
+  // Without SMTP_URL, Payload keeps its console adapter and the outbox records e-mails as simulated.
+  ...(env.SMTP_URL
+    ? {
+        email: nodemailerAdapter({
+          ...parseSender(env.EMAIL_FROM),
+          skipVerify: true,
+          transportOptions: { url: env.SMTP_URL },
+        }),
+      }
+    : {}),
   sharp,
   upload: { limits: { fileSize: 20 * 1024 * 1024 } },
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },

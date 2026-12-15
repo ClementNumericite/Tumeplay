@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { admin, staff } from "../access";
 import { preventDeleteWhenReferenced } from "../hooks/prevent-delete";
+import { revalidateCollection } from "../hooks/revalidate-collection";
 
 export const Communes: CollectionConfig = {
   slug: "communes",
@@ -13,6 +14,7 @@ export const Communes: CollectionConfig = {
   defaultSort: "ordre",
   access: { read: staff, create: admin, update: admin, delete: admin },
   hooks: {
+    ...revalidateCollection,
     beforeDelete: [
       preventDeleteWhenReferenced([
         { collection: "quartiers", field: "commune", label: "quartiers" },

@@ -8,8 +8,11 @@ export function typo(text: string): string {
     .replace(/(\p{L})'(?=\p{L})/gu, "$1’")
     .replace(/ ([?!;])/g, `${NARROW_NBSP}$1`)
     .replace(/ :(?=\s|$)/g, `${NBSP}:`)
+    .replace(/"([^"\n]+)"/g, (_match, quoted: string) => `«${NBSP}${quoted.trim()}${NBSP}»`)
     .replace(/« /g, `«${NBSP}`)
     .replace(/ »/g, `${NBSP}»`)
+    .replace(/(\d) – (?=\d)/g, `$1${NBSP}–${NBSP}`)
+    .replace(/(\d) (ans|points?|places?|min|jours?)(?!\p{L})/gu, `$1${NBSP}$2`)
     .replace(/(\d) h(?: (\d{2}))?(?!\p{L})/gu, (_match, hour: string, minutes?: string) =>
       minutes === undefined ? `${hour}${NBSP}h` : `${hour}${NBSP}h${NBSP}${minutes}`,
     );

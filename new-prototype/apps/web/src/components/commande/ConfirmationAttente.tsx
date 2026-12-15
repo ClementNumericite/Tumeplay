@@ -1,0 +1,152 @@
+"use client";
+
+import { Alert, Button, LinkButton, Spinner, typo } from "@repo/ui";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { FormActions, PageTitle } from "@/components/shell";
+import { oublierCoordonnees } from "./coordonnees";
+import { IconSms } from "./icons";
+import type { EtatRenvoi } from "./types";
+
+const POLL_MS = 4000;
+
+export interface ConfirmationAttenteProps {
+  telephoneMasque: string;
+  minutes: number;
+  attente: number;
+  lienDemo: string | null;
+  renvoyer: (previous: EtatRenvoi) => Promise<EtatRenvoi>;
+  modifierNumero: () => Promise<void>;
+}
+
+export function ConfirmationAttente({
+  telephoneMasque,
+  minutes,
+  attente,
+  lienDemo,
+  renvoyer,
+  modifierNumero,
+}: ConfirmationAttenteProps) {
+  const router = useRouter();
+  const [etat, renvoyerAction, envoi] = useActionState(renvoyer, { statut: "initial", attente });
+  const [restant, setRestant] = useState(attente);
+  const messageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => oublierCoordonnees(), []);
+
+  useEffect(() => {
+    setRestant(etat.attente);
+    if (etat.essai) messageRef.current?.focus();
+  }, [etat]);
+
+  useEffect(() => {
+    if (restant <= 0) return;
+    const timer = window.setTimeout(() => setRestant((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [restant]);
+
+  useEffect(() => {
+    let stopped = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const response = await fetch("/commande/confirmation/statut", { cache: "no-store" });
+        const { statut } = (await response.json()) as { statut: string | null };
+        if (!stopped && statut !== "a_confirmer") {
+          stopped = true;
+          router.replace("/commande/suivi");
+        }
+      } catch {
+        // Offline for a moment: the next tick retries.
+      }
+    }, POLL_MS);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [router]);
+
+  return (
+    <div className="tmp-commande-attente" data-testid="commande-confirmation">
+      <div className="tmp-commande-attente__icon" aria-hidden="true">
+        <IconSms />
+      </div>
+      <PageTitle
+        align="center"
+        title={typo("Vérifie tes SMS !")}
+        intro={
+          <p>
+            {typo(`On t'a envoyé un lien au `)}
+            <strong className="tmp-commande-nowrap" data-testid="commande-confirmation-numero">
+              {telephoneMasque}
+            </strong>
+            {typo(`. Ouvre-le pour confirmer ta commande. Il est valable ${minutes} minutes.`)}
+          </p>
+        }
+      />
+      <div className="tmp-commande-attente__wait" role="status">
+        <Spinner size="sm" decorative />
+        <span>En attente de ta confirmation…</span>
+      </div>
+
+      {lienDemo ? (
+        <Alert tone="info" title="Mode démonstration" className="tmp-commande-demo">
+          <p>
+            {typo(
+              "Aucun vrai SMS n'est envoyé. Ouvre le lien du SMS simulé comme si tu l'avais reçu :",
+            )}
+          </p>
+          <LinkButton href={lienDemo} size="md" data-testid="commande-demo-lien">
+            Ouvrir le lien du SMS
+          </LinkButton>
+        </Alert>
+      ) : null}
+
+      <div ref={messageRef} tabIndex={-1}>
+        {etat.statut === "envoye" ? (
+          <Alert tone="success" announce>
+            {typo("C'est fait : un nouveau SMS est parti. Le lien précédent ne marche plus.")}
+          </Alert>
+        ) : etat.statut === "erreur" && etat.message ? (
+          <Alert tone="danger" announce>
+            {typo(etat.message)}
+          </Alert>
+        ) : null}
+      </div>
+
+      <FormActions>
+        <form action={renvoyerAction}>
+          <Button
+            type="submit"
+            variant="secondary"
+            block
+            loading={envoi}
+            disabled={restant > 0}
+            aria-describedby={restant > 0 ? "commande-renvoi-attente" : undefined}
+            data-testid="commande-confirmation-renvoyer"
+          >
+            Renvoyer le SMS
+          </Button>
+          {restant > 0 ? (
+            <p id="commande-renvoi-attente" className="tmp-commande-attente__delai">
+              {typo(`Tu pourras renvoyer le SMS dans ${restant} s.`)}
+            </p>
+          ) : null}
+        </form>
+        <form action={modifierNumero}>
+          <Button type="submit" variant="ghost" data-testid="commande-confirmation-modifier">
+            Modifier mon numéro
+          </Button>
+        </form>
+        <LinkButton
+          href="/commande/suivi"
+          linkComponent={Link}
+          variant="ghost"
+          data-testid="commande-confirmation-suivi"
+        >
+          {typo("J'ai confirmé, voir ma commande")}
+        </LinkButton>
+      </FormActions>
+    </div>
+  );
+}
