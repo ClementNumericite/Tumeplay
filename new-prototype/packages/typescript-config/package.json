@@ -1,0 +1,11 @@
+{
+  "name": "@repo/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "bin": {
+    "tsc7": "./bin/tsc7.mjs"
+  },
+  "dependencies": {
+    "typescript": "^7.0.2"
+  }
+}

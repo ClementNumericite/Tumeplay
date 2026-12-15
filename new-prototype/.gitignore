@@ -1,0 +1,49 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Database dumps and legacy exports: production data never enters the repository
+*.dump
+*.sql.gz
+legacy-export/
+
+# Uploaded media (served by the CMS, not versioned)
+apps/web/media/
+
+# Testing
+coverage
+packages/e2e/.auth
+packages/e2e/playwright-report
+packages/e2e/test-results
+packages/e2e/blob-report
+
+# Turbo
+.turbo
+
+# Build outputs
+.next/
+.next-*/
+out/
+build
+dist
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Claude Code: local settings stay out, shared commands and skills are versioned
+.claude/*
+!.claude/commands/
+!.claude/skills/
+
+# Misc
+.DS_Store
+*.pem
+*.tsbuildinfo
