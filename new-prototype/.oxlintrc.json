@@ -1,0 +1,10 @@
+{
+  "rules": {},
+  "overrides": [],
+  "ignorePatterns": [
+    "apps/web/src/payload-types.ts",
+    "apps/web/src/app/(payload)/**",
+    "apps/web/src/migrations/**",
+    "packages/legacy-import/data/**"
+  ]
+}

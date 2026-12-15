@@ -1,0 +1,29 @@
+{
+  "agentGuidance": false,
+  "$schema": "https://v2-11-14.turborepo.dev/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": [".next/**", "!.next/cache/**"],
+      "env": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PAYLOAD_SECRET", "APP_URL", "PORT"]
+    },
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
+    "topo": {
+      "dependsOn": ["^topo"]
+    },
+    "check-types": {
+      "dependsOn": ["topo"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "//#setup": {
+      "cache": false
+    }
+  }
+}

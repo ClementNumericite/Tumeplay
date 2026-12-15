@@ -1,3 +1,5 @@
 # Production database backups hold personal data: never commit them
 *.dump
 *.sql.gz
+dump-*.sql
+*.backup
