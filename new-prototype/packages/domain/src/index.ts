@@ -1,5 +1,6 @@
 export * from "./age";
 export * from "./alerts";
+export * from "./boxes";
 export * from "./order-code";
 export * from "./orders";
 export * from "./phone";

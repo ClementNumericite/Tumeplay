@@ -107,17 +107,20 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 };
 
 export function decodeHtmlEntities(text: string): string {
-  return text.replace(/&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});/g, (match, body: string) => {
-    if (body.startsWith("#")) {
-      const hex = body[1] === "x" || body[1] === "X";
-      const codePoint = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
-      const valid =
-        codePoint > 0 && codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff);
-      if (!valid) return match;
-      return codePoint === 0xa0 ? " " : String.fromCodePoint(codePoint);
-    }
-    return NAMED_ENTITIES[body] ?? match;
-  });
+  return text.replace(
+    /&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});/g,
+    (match, body: string) => {
+      if (body.startsWith("#")) {
+        const hex = body[1] === "x" || body[1] === "X";
+        const codePoint = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+        const valid =
+          codePoint > 0 && codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff);
+        if (!valid) return match;
+        return codePoint === 0xa0 ? " " : String.fromCodePoint(codePoint);
+      }
+      return NAMED_ENTITIES[body] ?? match;
+    },
+  );
 }
 
 export function normalizeTitle(text: string | null | undefined): string {
@@ -126,8 +129,8 @@ export function normalizeTitle(text: string | null | undefined): string {
     .trim();
 }
 
-const PLACEHOLDER = "\u0000";
-const URL_PATTERN = /https?:\/\/[^\s<>()"'\u0000]+[^\s<>()"'.,;:!?\u0000]/g;
+const PLACEHOLDER = "\ue000";
+const URL_PATTERN = /https?:\/\/[^\s<>()"'\ue000]+[^\s<>()"'.,;:!?\ue000]/g;
 
 function formatLink(label: string, url: string): string {
   const cleanLabel = label.replace(/[\s ]+/g, " ").trim();
@@ -171,7 +174,10 @@ export function normalizeRichText(input: string | null | undefined): string {
     return `${PLACEHOLDER}${protectedParts.length - 1}${PLACEHOLDER}`;
   };
 
-  let text = input.replace(/\u0000/g, "").replace(/\r\n?/g, "\n");
+  let text = input
+    .replaceAll(String.fromCharCode(0), "")
+    .replaceAll(PLACEHOLDER, "")
+    .replace(/\r\n?/g, "\n");
   text = text.replace(/<!--[\s\S]*?-->/g, "");
   text = text.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
   text = text.replace(
@@ -184,12 +190,14 @@ export function normalizeRichText(input: string | null | undefined): string {
   );
   text = text.replace(/<br\s*\/?>/gi, "\n");
   text = text.replace(/<\/(p|div|li|h[1-6]|tr|ul|ol)\s*>/gi, "\n");
+  text = text.replace(/<(p|div)\b[^>]*>/gi, "\n");
   text = text.replace(/<li\b[^>]*>/gi, "• ");
   text = text.replace(/<\/?[a-zA-Z][^<>]*>/g, "");
   text = decodeHtmlEntities(text);
 
-  text = text.replace(/!?\[([^\]\n]*)\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)/g, (_m, label: string, url: string) =>
-    protect(formatLink(stripEmphasis(label), url)),
+  text = text.replace(
+    /!?\[([^\]\n]*)\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)/g,
+    (_m, label: string, url: string) => protect(formatLink(stripEmphasis(label), url)),
   );
   text = text.replace(/<(https?:\/\/[^\s<>]+)>/g, (_m, url: string) => protect(url));
   text = text.replace(URL_PATTERN, (url) => protect(url));
@@ -198,7 +206,10 @@ export function normalizeRichText(input: string | null | undefined): string {
   text = stripEmphasis(text);
 
   for (let depth = 0; depth < 3 && text.includes(PLACEHOLDER); depth += 1) {
-    text = text.replace(/\u0000(\d+)\u0000/g, (_m, index: string) => protectedParts[Number(index)] ?? "");
+    text = text.replace(
+      /\ue000(\d+)\ue000/g,
+      (_m, index: string) => protectedParts[Number(index)] ?? "",
+    );
   }
   return text
     .split("\n")

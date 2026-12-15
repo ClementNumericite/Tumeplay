@@ -212,7 +212,11 @@ describe("upcomingSlots", () => {
   });
 
   test("sorts by start time whatever the order of the weekly rows", () => {
-    const creneaux = [slot(2, "16:00", "17:00"), slot(2, "09:00", "10:00"), slot(1, "20:00", "21:00")];
+    const creneaux = [
+      slot(2, "16:00", "17:00"),
+      slot(2, "09:00", "10:00"),
+      slot(1, "20:00", "21:00"),
+    ];
 
     expect(keys(listing({ creneaux, horizonJours: 1, delaiMinHeures: 0 }))).toEqual([
       "2026-12-21T20:00",
@@ -225,10 +229,24 @@ describe("upcomingSlots", () => {
     const now = localDateTime("2026-12-21", "10:00");
 
     expect(
-      keys(listing({ creneaux: [slot(1, "22:00", "23:00")], now, horizonJours: 0, delaiMinHeures: 12 })),
+      keys(
+        listing({
+          creneaux: [slot(1, "22:00", "23:00")],
+          now,
+          horizonJours: 0,
+          delaiMinHeures: 12,
+        }),
+      ),
     ).toEqual(["2026-12-21T22:00"]);
     expect(
-      keys(listing({ creneaux: [slot(1, "21:55", "23:00")], now, horizonJours: 0, delaiMinHeures: 12 })),
+      keys(
+        listing({
+          creneaux: [slot(1, "21:55", "23:00")],
+          now,
+          horizonJours: 0,
+          delaiMinHeures: 12,
+        }),
+      ),
     ).toEqual([]);
   });
 
@@ -423,7 +441,11 @@ describe("findSlot", () => {
   test.each([
     ["a key of a slot too soon", "2026-12-21T14:00", {}],
     ["a key beyond the horizon", "2027-01-05T09:00", {}],
-    ["a key on a closed day", "2026-12-22T09:00", { fermetures: [{ du: "2026-12-22", au: "2026-12-22" }] }],
+    [
+      "a key on a closed day",
+      "2026-12-22T09:00",
+      { fermetures: [{ du: "2026-12-22", au: "2026-12-22" }] },
+    ],
     ["a key at a time with no slot", "2026-12-22T10:00", {}],
     ["a key on the wrong weekday", "2026-12-23T09:00", {}],
     ["a malformed key", "2026-12-22 09:00", {}],

@@ -49,7 +49,10 @@ export function mapQuestionAnswers(components: readonly LegacyResponses[]): Ques
 
   const right = (component.rightAnswer ?? "").trim().toUpperCase();
   if (!LETTERS.some((letter) => letter === right)) {
-    return { ok: false, reason: `no usable right_answer (${JSON.stringify(component.rightAnswer)})` };
+    return {
+      ok: false,
+      reason: `no usable right_answer (${JSON.stringify(component.rightAnswer)})`,
+    };
   }
   const rightAnswer = answers.find((answer) => answer.letter === right);
   if (rightAnswer === undefined) {

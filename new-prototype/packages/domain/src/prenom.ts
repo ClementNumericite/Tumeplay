@@ -10,8 +10,12 @@ export function normalizePrenom(
     .normalize("NFC")
     // Phone keyboards type the typographic apostrophe by default.
     .replace(/[‘’]/g, "'")
+    .replace(/\p{Pd}/gu, "-")
     .trim()
     .replace(/\s+/g, " ");
-  if (!ALLOWED.test(value) || !/\p{L}/u.test(value)) return { ok: false, message: MESSAGE };
+  // Invisible letters such as the Hangul filler would make a blank name.
+  if (!ALLOWED.test(value) || !/\p{L}/u.test(value) || /\p{DI}/u.test(value)) {
+    return { ok: false, message: MESSAGE };
+  }
   return { ok: true, value };
 }

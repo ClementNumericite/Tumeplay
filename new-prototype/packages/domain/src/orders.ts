@@ -34,7 +34,8 @@ const TRANSITIONS: Record<StatutCommande, readonly StatutCommande[]> = {
 };
 
 export function canTransition(from: StatutCommande, to: StatutCommande): boolean {
-  return TRANSITIONS[from].includes(to);
+  // Statuses also come from stored rows and requests: an unknown one must not reach the prototype.
+  return Object.hasOwn(TRANSITIONS, from) && TRANSITIONS[from].includes(to);
 }
 
 /** The refusal message only shows dates, so the delay counts Cayenne calendar days: 00:00 of day N. */

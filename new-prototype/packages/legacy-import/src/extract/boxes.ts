@@ -28,7 +28,8 @@ export interface ParsedBoxTitle {
   langue: Langue | null;
 }
 
-const BOX_TITLE_PATTERN = /^la box\s*:\s*(.+?)\s*\(\s*version\s+(fran[cç]aise|nenge|nengee)\s*\)$/iu;
+const BOX_TITLE_PATTERN =
+  /^la box\s*:\s*(.+?)\s*\(\s*version\s+(fran[cç]aise|nenge|nengee)\s*\)$/iu;
 
 export function parseBoxTitle(title: string): ParsedBoxTitle {
   const clean = normalizeTitle(title);
@@ -122,8 +123,7 @@ export function mergeThematicBoxes(
 
   return merged
     .sort(
-      (a, b) =>
-        a.rank - b.rank || (a.box.legacyIds[0] as number) - (b.box.legacyIds[0] as number),
+      (a, b) => a.rank - b.rank || (a.box.legacyIds[0] as number) - (b.box.legacyIds[0] as number),
     )
     .map(({ box }, index, all) => {
       const taken = all.slice(0, index).some((other) => other.box.slug === box.slug);

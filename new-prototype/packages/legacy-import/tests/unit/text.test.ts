@@ -55,8 +55,12 @@ describe("normalizeRichText", () => {
 
   it("converts HTML line and block breaks to newlines", () => {
     expect(normalizeRichText("a<br>b<BR/>c<br />d<p>e</p><div>f</div>g")).toBe(
-      "a\nb\nc\nd\ne\nf\ng",
+      "a\nb\nc\nd\ne\n\nf\ng",
     );
+  });
+
+  it("separates consecutive HTML paragraphs with a blank line", () => {
+    expect(normalizeRichText("<p>un</p>\n<p>deux</p>")).toBe("un\n\ndeux");
   });
 
   it("turns list items into bullets", () => {
@@ -91,7 +95,9 @@ describe("normalizeRichText", () => {
 
   it("formats HTML links as text (url)", () => {
     expect(
-      normalizeRichText('Va sur <a href="https://www.onsexprime.fr/x_y" target="_blank">ce site</a>.'),
+      normalizeRichText(
+        'Va sur <a href="https://www.onsexprime.fr/x_y" target="_blank">ce site</a>.',
+      ),
     ).toBe("Va sur ce site (https://www.onsexprime.fr/x_y).");
     expect(normalizeRichText("<a href='http://a.fr'><b>A</b> &amp; B</a>")).toBe(
       "A & B (http://a.fr)",
@@ -101,7 +107,7 @@ describe("normalizeRichText", () => {
   });
 
   it("formats Markdown links as text (url)", () => {
-    expect(normalizeRichText("Voir [le **site**](https://a.fr/a_b_c \"titre\") !")).toBe(
+    expect(normalizeRichText('Voir [le **site**](https://a.fr/a_b_c "titre") !')).toBe(
       "Voir le site (https://a.fr/a_b_c) !",
     );
     expect(normalizeRichText("[https://a.fr](https://a.fr)")).toBe("https://a.fr");

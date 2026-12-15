@@ -151,6 +151,69 @@ describe("normalizePhone", () => {
   });
 });
 
+describe("normalizePhone against hostile input", () => {
+  test.each([
+    ["06\u201094\u201012\u201034\u201056", "0694123456"],
+    ["06\u201394\u201312\u201334\u201356", "0694123456"],
+    ["06\u00a094\u00a012\u00a034\u00a056", "0694123456"],
+    ["06\u202f94\u202f12\u202f34\u202f56", "0694123456"],
+    ["(0694) 12.34.56", "0694123456"],
+    ["\n0694123456\n", "0694123456"],
+  ])("tolerates the separators of %j", (input, national) => {
+    expect(normalizePhone(input)).toMatchObject({ ok: true, national });
+  });
+
+  test.each([
+    "\uff10\uff16\uff19\uff14\uff11\uff12\uff13\uff14\uff15\uff16",
+    "\u0966\u096c\u096f\u096a\u0967\u0968\u0969\u096a\u096b\u096c",
+    "\uff0b594694123456",
+    "0694123456\u0000",
+    "0694123456\u200b",
+    "06\u200d94123456",
+    "0694123456 ext 2",
+    "0694123456;DROP TABLE",
+    "<script>0694123456</script>",
+    "+594694123456+594694123456",
+    "0694123456".repeat(10_000),
+    "+".repeat(100_000),
+    "6".repeat(100_000),
+  ])("reports %j as badly formatted", (input) => {
+    expect(normalizePhone(input)).toEqual({ ok: false, reason: "format" });
+  });
+
+  test("answers quickly on a huge input", () => {
+    const started = performance.now();
+    normalizePhone(`${"0 ".repeat(500_000)}x`);
+
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  test("gives one E.164 number for every spelling of the same Guyane mobile", () => {
+    const spellings = [
+      "0694123456",
+      "06 94 12 34 56",
+      "06.94.12.34.56",
+      "06-94-12-34-56",
+      "+594694123456",
+      "+594 6 94 12 34 56",
+      "00594694123456",
+      "+33694123456",
+      "0033694123456",
+      "+590694123456",
+      "+596694123456",
+      "+262694123456",
+    ];
+
+    for (const spelling of spellings) {
+      expect(normalizePhone(spelling)).toEqual({
+        ok: true,
+        e164: "+594694123456",
+        national: "0694123456",
+      });
+    }
+  });
+});
+
 describe("PHONE_ERROR_MESSAGES", () => {
   test("has a French sentence for every rejection reason", () => {
     expect(PHONE_ERROR_MESSAGES).toEqual({

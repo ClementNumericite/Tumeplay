@@ -125,12 +125,30 @@ export const legacySnapshotSchema = z
     const unique = (label: string, keys: readonly (number | string)[]) => {
       if (new Set(keys).size !== keys.length) fail(`duplicate ${label}`);
     };
-    unique("theme legacyId", snapshot.themes.map((theme) => theme.legacyId));
-    unique("theme slug", snapshot.themes.map((theme) => theme.slug));
-    unique("contenu legacyId", snapshot.contenus.map((contenu) => contenu.legacyId));
-    unique("question legacyId", snapshot.questions.map((question) => question.legacyId));
-    unique("produit legacyId", snapshot.produits.map((produit) => produit.legacyId));
-    unique("box slug", snapshot.boxes.map((box) => box.slug));
+    unique(
+      "theme legacyId",
+      snapshot.themes.map((theme) => theme.legacyId),
+    );
+    unique(
+      "theme slug",
+      snapshot.themes.map((theme) => theme.slug),
+    );
+    unique(
+      "contenu legacyId",
+      snapshot.contenus.map((contenu) => contenu.legacyId),
+    );
+    unique(
+      "question legacyId",
+      snapshot.questions.map((question) => question.legacyId),
+    );
+    unique(
+      "produit legacyId",
+      snapshot.produits.map((produit) => produit.legacyId),
+    );
+    unique(
+      "box slug",
+      snapshot.boxes.map((box) => box.slug),
+    );
     for (const contenu of snapshot.contenus) {
       if (!themes.has(contenu.themeLegacyId)) fail(`contenu ${contenu.legacyId}: unknown theme`);
     }
@@ -163,8 +181,44 @@ export function parseSnapshot(data: unknown): LegacySnapshot {
   return legacySnapshotSchema.parse(data);
 }
 
+const PRINT_WIDTH = 100;
+
+// Mirrors the repository formatter (oxfmt): objects expanded, short primitive arrays on one line.
+function formatJson(
+  value: unknown,
+  indent: string,
+  prefixWidth: number,
+  suffixWidth: number,
+): string {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    const inner = `${indent}  `;
+    if (value.every((item) => item === null || typeof item !== "object")) {
+      const inline = `[${value.map((item) => JSON.stringify(item)).join(", ")}]`;
+      if (prefixWidth + inline.length + suffixWidth <= PRINT_WIDTH) return inline;
+    }
+    const items = value.map(
+      (item, index) =>
+        `${inner}${formatJson(item, inner, inner.length, index < value.length - 1 ? 1 : 0)}`,
+    );
+    return `[\n${items.join(",\n")}\n${indent}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (entries.length === 0) return "{}";
+    const inner = `${indent}  `;
+    const lines = entries.map(([key, item], index) => {
+      const head = `${inner}${JSON.stringify(key)}: `;
+      const suffix = index < entries.length - 1 ? 1 : 0;
+      return `${head}${formatJson(item, inner, head.length, suffix)}`;
+    });
+    return `{\n${lines.join(",\n")}\n${indent}}`;
+  }
+  return JSON.stringify(value);
+}
+
 export function serializeSnapshot(snapshot: LegacySnapshot): string {
-  return `${JSON.stringify(legacySnapshotSchema.parse(snapshot), null, 2)}\n`;
+  return `${formatJson(legacySnapshotSchema.parse(snapshot), "", 0, 0)}\n`;
 }
 
 const SNAPSHOT_RELATIVE_PATH = join("data", "guyane.snapshot.json");

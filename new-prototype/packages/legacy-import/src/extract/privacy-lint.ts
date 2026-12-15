@@ -12,7 +12,7 @@ export interface LintableText {
 }
 
 const EMAIL_PATTERN = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu;
-const PHONE_PATTERN = /(?<![\p{L}\p{N}])(?:\+|00)?\d(?:[ .\- /]?\(?\d\)?){7,15}(?![\p{L}\p{N}])/gu;
+const PHONE_PATTERN = /(?<![\p{L}\p{N}])(?:\+|00)?\d(?:[ .\- /]?\d){7,15}(?![\p{L}\p{N}])/gu;
 
 function isPhoneLike(candidate: string): boolean {
   const digits = candidate.replace(/\D/g, "");
@@ -28,7 +28,7 @@ export function lintText(location: string, text: string | null | undefined): Pri
   const findings: PrivacyFinding[] = [];
   const emails = text.match(EMAIL_PATTERN) ?? [];
   for (const value of emails) findings.push({ kind: "email", value, location });
-  const withoutEmails = text.replace(EMAIL_PATTERN, " ");
+  const withoutEmails = text.replace(EMAIL_PATTERN, " ").replace(/https?:\/\/\S+/g, " ");
   for (const match of withoutEmails.matchAll(PHONE_PATTERN)) {
     const value = match[0].trim();
     if (isPhoneLike(value)) findings.push({ kind: "phone", value, location });

@@ -99,7 +99,7 @@ export function upcomingSlots(input: {
   // A slot that has already started is never offered, whatever the notice setting says.
   const earliestStart = now.getTime() + Math.max(0, delaiMinHeures) * HOUR_MS;
   if (Number.isNaN(earliestStart) || !Number.isFinite(horizonJours)) return [];
-  // A row edited outside the validated form must not break the public listing: it is skipped.
+  // Rows edited outside the validated form (invalid, or overlapping an earlier row) are skipped.
   const weeklySlots: WeeklySlot[] = [];
   for (const slot of creneaux) {
     if (slotError(slot) === null && !weeklySlots.some((kept) => overlaps(kept, slot))) {

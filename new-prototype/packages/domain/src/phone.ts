@@ -23,7 +23,7 @@ const TERRITORY_CODES: Record<string, string> = {
 const FULLY_MASKED = "•• •• •• •• ••";
 
 export function normalizePhone(input: string): PhoneCheck {
-  const compact = input.replace(/[\s.()-]/g, "").replace(/^00/, "+");
+  const compact = input.replace(/[\s.()\p{Pd}]/gu, "").replace(/^00/, "+");
   if (compact === "") return { ok: false, reason: "vide" };
   const national = compact.replace(/^\+(?:33|590|594|596|262)(?=\d{9}$)/, "0");
   if (!/^0[1-9]\d{8}$/.test(national)) return { ok: false, reason: "format" };
