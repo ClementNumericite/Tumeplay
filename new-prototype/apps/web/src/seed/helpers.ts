@@ -27,7 +27,13 @@ export class Seeder {
     data: () => RequiredDataFromCollectionSlug<S> | Promise<RequiredDataFromCollectionSlug<S>>,
     filePath?: string,
   ): Promise<DataFromCollectionSlug<S>> {
-    const found = await this.payload.find({ collection, where, limit: 1, depth: 0, pagination: false });
+    const found = await this.payload.find({
+      collection,
+      where,
+      limit: 1,
+      depth: 0,
+      pagination: false,
+    });
     const existing = found.docs[0];
     if (existing) {
       this.count(collection, false);

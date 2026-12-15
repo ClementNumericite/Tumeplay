@@ -15,6 +15,7 @@ const optionalUrl = optionalText.pipe(z.url().optional());
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    NEXT_PHASE: z.string().optional(),
     DATABASE_URI: optionalText,
     POSTGRESQL_ADDON_URI: optionalText,
     DATABASE_PUSH: z
@@ -49,7 +50,13 @@ const envSchema = z
         message: "SMS_DRIVER=http needs SMS_HTTP_URL and SMS_HTTP_TOKEN",
       });
     }
-    if (env.NODE_ENV === "production" && env.DEMO_MODE && !env.ALLOW_DEMO_IN_PRODUCTION) {
+    const running = env.NEXT_PHASE !== "phase-production-build";
+    if (
+      running &&
+      env.NODE_ENV === "production" &&
+      env.DEMO_MODE &&
+      !env.ALLOW_DEMO_IN_PRODUCTION
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["DEMO_MODE"],

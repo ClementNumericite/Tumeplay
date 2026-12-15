@@ -11,7 +11,12 @@ import { jourOptions } from "../fields/options";
 import { enforcePasswordPolicy } from "../hooks/password-policy";
 import { preventDeleteWhenReferenced } from "../hooks/prevent-delete";
 
-type SlotRow = { jour?: string | null; debut?: string | null; fin?: string | null; capacite?: number | null };
+type SlotRow = {
+  jour?: string | null;
+  debut?: string | null;
+  fin?: string | null;
+  capacite?: number | null;
+};
 type ClosureRow = { du?: string | null; au?: string | null };
 
 function validateTime(value: unknown): true | string {
@@ -117,7 +122,13 @@ export const Referents: CollectionConfig = {
       label: "Réservé aux élèves de l'établissement",
       defaultValue: false,
     },
-    { name: "commune", type: "relationship", relationTo: "communes", label: "Commune", required: true },
+    {
+      name: "commune",
+      type: "relationship",
+      relationTo: "communes",
+      label: "Commune",
+      required: true,
+    },
     { name: "adresse", type: "textarea", label: "Adresse" },
     { name: "horaires", type: "textarea", label: "Horaires d'ouverture" },
     {
@@ -149,8 +160,20 @@ export const Referents: CollectionConfig = {
           type: "row",
           fields: [
             { name: "jour", type: "select", label: "Jour", required: true, options: jourOptions },
-            { name: "debut", type: "text", label: "Début (HH:MM)", required: true, validate: validateTime },
-            { name: "fin", type: "text", label: "Fin (HH:MM)", required: true, validate: validateTime },
+            {
+              name: "debut",
+              type: "text",
+              label: "Début (HH:MM)",
+              required: true,
+              validate: validateTime,
+            },
+            {
+              name: "fin",
+              type: "text",
+              label: "Fin (HH:MM)",
+              required: true,
+              validate: validateTime,
+            },
             { name: "capacite", type: "number", label: "Places", required: true, min: 1, max: 50 },
           ],
         },
@@ -166,8 +189,20 @@ export const Referents: CollectionConfig = {
         {
           type: "row",
           fields: [
-            { name: "du", type: "date", label: "Du", required: true, admin: { date: { pickerAppearance: "dayOnly" } } },
-            { name: "au", type: "date", label: "Au", required: true, admin: { date: { pickerAppearance: "dayOnly" } } },
+            {
+              name: "du",
+              type: "date",
+              label: "Du",
+              required: true,
+              admin: { date: { pickerAppearance: "dayOnly" } },
+            },
+            {
+              name: "au",
+              type: "date",
+              label: "Au",
+              required: true,
+              admin: { date: { pickerAppearance: "dayOnly" } },
+            },
             { name: "motif", type: "text", label: "Motif" },
           ],
         },

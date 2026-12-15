@@ -13,7 +13,10 @@ const PAGES: { slug: string; titre: string; blocs: Block[] }[] = [
     blocs: [
       A_VALIDER,
       { kind: "h2", text: "Éditeur du site" },
-      { kind: "p", text: "Le site TuMePlay Guyane est édité par : [nom et adresse du porteur à compléter]." },
+      {
+        kind: "p",
+        text: "Le site TuMePlay Guyane est édité par : [nom et adresse du porteur à compléter].",
+      },
       { kind: "h2", text: "Directeur ou directrice de la publication" },
       { kind: "p", text: "[Fonction à compléter]." },
       { kind: "h2", text: "Hébergement" },
@@ -44,7 +47,10 @@ const PAGES: { slug: string; titre: string; blocs: Block[] }[] = [
         text: "TuMePlay Guyane est un service de prévention en santé sexuelle pour les 11 – 24 ans de l'Ouest guyanais. Tu peux lire les contenus et répondre aux quiz sans créer de compte.",
       },
       { kind: "h2", text: "Responsable du traitement" },
-      { kind: "p", text: "[Organisme responsable et coordonnées du délégué à la protection des données à compléter]." },
+      {
+        kind: "p",
+        text: "[Organisme responsable et coordonnées du délégué à la protection des données à compléter].",
+      },
       { kind: "h2", text: "Ce que nous enregistrons" },
       {
         kind: "ul",

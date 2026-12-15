@@ -23,11 +23,16 @@ const oneLinePerProduct: CollectionBeforeValidateHook = async ({ data, originalD
     req,
   });
   if (totalDocs > 0) {
-    throw new ValidationError({
-      collection: "stocks",
-      errors: [{ path: "produit", message: "Ce référent a déjà une ligne de stock pour ce produit." }],
-      req,
-    });
+    throw new ValidationError(
+      {
+        collection: "stocks",
+        errors: [
+          { path: "produit", message: "Ce référent a déjà une ligne de stock pour ce produit." },
+        ],
+        req,
+      },
+      req.t,
+    );
   }
   return data;
 };
@@ -43,9 +48,28 @@ export const Stocks: CollectionConfig = {
   access: { read: supervisors, create: admin, update: admin, delete: admin },
   hooks: { beforeValidate: [oneLinePerProduct] },
   fields: [
-    { name: "referent", type: "relationship", relationTo: "referents", label: "Référent", required: true },
-    { name: "produit", type: "relationship", relationTo: "produits", label: "Produit", required: true },
-    { name: "quantite", type: "number", label: "Quantité", required: true, min: 0, defaultValue: 0 },
+    {
+      name: "referent",
+      type: "relationship",
+      relationTo: "referents",
+      label: "Référent",
+      required: true,
+    },
+    {
+      name: "produit",
+      type: "relationship",
+      relationTo: "produits",
+      label: "Produit",
+      required: true,
+    },
+    {
+      name: "quantite",
+      type: "number",
+      label: "Quantité",
+      required: true,
+      min: 0,
+      defaultValue: 0,
+    },
     {
       name: "seuilAlerte",
       type: "number",

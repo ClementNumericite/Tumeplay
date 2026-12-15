@@ -1,5 +1,4 @@
 import path from "node:path";
-import { TRANCHES_ELIGIBLES } from "@repo/domain";
 import {
   defaultSnapshotPath,
   type LegacySnapshot,
@@ -41,67 +40,89 @@ export async function seedLegacy(seeder: Seeder, snapshot: LegacySnapshot) {
 
   const themes = new Map<number, number>();
   for (const theme of snapshot.themes) {
-    const doc = await seeder.findOrCreate("themes", { legacyId: { equals: theme.legacyId } }, async () => ({
-      titre: theme.titre,
-      slug: theme.slug,
-      ordre: theme.ordre,
-      quizActif: theme.quizActif,
-      publie: true,
-      legacyId: theme.legacyId,
-      image:
-        (await media(theme.image, null)) ??
-        (await seeder.media(path.join(ASSETS, `theme-${theme.slug}.png`), null)),
-      audio: await media(theme.audio, null),
-    }));
+    const doc = await seeder.findOrCreate(
+      "themes",
+      { legacyId: { equals: theme.legacyId } },
+      async () => ({
+        titre: theme.titre,
+        slug: theme.slug,
+        ordre: theme.ordre,
+        quizActif: theme.quizActif,
+        publie: true,
+        legacyId: theme.legacyId,
+        image:
+          (await media(theme.image, null)) ??
+          (await seeder.media(path.join(ASSETS, `theme-${theme.slug}.png`), null)),
+        audio: await media(theme.audio, null),
+      }),
+    );
     themes.set(theme.legacyId, doc.id);
   }
 
   const contenus = new Map<number, number>();
   for (const contenu of snapshot.contenus) {
-    const doc = await seeder.findOrCreate("contenus", { legacyId: { equals: contenu.legacyId } }, async () => ({
-      titre: contenu.titre,
-      texte: plainTextToRichText(contenu.texte),
-      lienExterne: contenu.lienExterne,
-      theme: requireId(themes, contenu.themeLegacyId, "theme"),
-      ordre: contenu.ordre,
-      publie: true,
-      legacyId: contenu.legacyId,
-      image: await media(contenu.image, null),
-      audio: await media(contenu.audio, null),
-    }));
+    const doc = await seeder.findOrCreate(
+      "contenus",
+      { legacyId: { equals: contenu.legacyId } },
+      async () => ({
+        titre: contenu.titre,
+        texte: plainTextToRichText(contenu.texte),
+        lienExterne: contenu.lienExterne,
+        theme: requireId(themes, contenu.themeLegacyId, "theme"),
+        ordre: contenu.ordre,
+        publie: true,
+        legacyId: contenu.legacyId,
+        image: await media(contenu.image, null),
+        audio: await media(contenu.audio, null),
+      }),
+    );
     contenus.set(contenu.legacyId, doc.id);
   }
 
   for (const question of snapshot.questions) {
-    await seeder.findOrCreate("questions", { legacyId: { equals: question.legacyId } }, async () => ({
-      enonce: question.enonce,
-      theme: requireId(themes, question.themeLegacyId, "theme"),
-      type: question.type,
-      bonneReponse: question.bonneReponse,
-      reponses: question.reponses.map(({ libelle, correcte, neutre }) => ({ libelle, correcte, neutre })),
-      explication: question.explication,
-      contenuLie:
-        question.contenuLieLegacyId === null ? null : (contenus.get(question.contenuLieLegacyId) ?? null),
-      actif: true,
-      legacyId: question.legacyId,
-      image: await media(question.image, null),
-      audioQuestion: await media(question.audioQuestion, null),
-      audioReponse: await media(question.audioReponse, null),
-    }));
+    await seeder.findOrCreate(
+      "questions",
+      { legacyId: { equals: question.legacyId } },
+      async () => ({
+        enonce: question.enonce,
+        theme: requireId(themes, question.themeLegacyId, "theme"),
+        type: question.type,
+        bonneReponse: question.bonneReponse,
+        reponses: question.reponses.map(({ libelle, correcte, neutre }) => ({
+          libelle,
+          correcte,
+          neutre,
+        })),
+        explication: question.explication,
+        contenuLie:
+          question.contenuLieLegacyId === null
+            ? null
+            : (contenus.get(question.contenuLieLegacyId) ?? null),
+        actif: true,
+        legacyId: question.legacyId,
+        image: await media(question.image, null),
+        audioQuestion: await media(question.audioQuestion, null),
+        audioReponse: await media(question.audioReponse, null),
+      }),
+    );
   }
 
   const produits = new Map<number, number>();
   for (const [ordre, produit] of snapshot.produits.entries()) {
-    const doc = await seeder.findOrCreate("produits", { legacyId: { equals: produit.legacyId } }, async () => ({
-      nom: produit.nom,
-      description: produit.description,
-      categorie: categorie(produit.nom),
-      disponibleSurMesure: produit.disponibleSurMesure,
-      actif: true,
-      ordre,
-      legacyId: produit.legacyId,
-      image: await media(produit.image, produit.nom),
-    }));
+    const doc = await seeder.findOrCreate(
+      "produits",
+      { legacyId: { equals: produit.legacyId } },
+      async () => ({
+        nom: produit.nom,
+        description: produit.description,
+        categorie: categorie(produit.nom),
+        disponibleSurMesure: produit.disponibleSurMesure,
+        actif: true,
+        ordre,
+        legacyId: produit.legacyId,
+        image: await media(produit.image, produit.nom),
+      }),
+    );
     produits.set(produit.legacyId, doc.id);
   }
 
@@ -119,7 +140,7 @@ export async function seedLegacy(seeder: Seeder, snapshot: LegacySnapshot) {
       })),
       nbProduitsAuChoix: box.nbProduitsAuChoix ?? 4,
       maxParProduit: box.maxParProduit ?? 2,
-      tranchesAge: [...TRANCHES_ELIGIBLES],
+      tranchesAge: ["11-14", "15-17", "18-24"],
       languesLivret: box.languesLivret,
       actif: true,
       ordre: box.ordre,

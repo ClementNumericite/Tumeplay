@@ -14,12 +14,20 @@ export const Quartiers: CollectionConfig = {
   access: { read: staff, create: admin, update: admin, delete: admin },
   hooks: {
     beforeDelete: [
-      preventDeleteWhenReferenced([{ collection: "commandes", field: "quartier", label: "commandes" }]),
+      preventDeleteWhenReferenced([
+        { collection: "commandes", field: "quartier", label: "commandes" },
+      ]),
     ],
   },
   fields: [
     { name: "nom", type: "text", label: "Nom", required: true },
-    { name: "commune", type: "relationship", relationTo: "communes", label: "Commune", required: true },
+    {
+      name: "commune",
+      type: "relationship",
+      relationTo: "communes",
+      label: "Commune",
+      required: true,
+    },
     { name: "ordre", type: "number", label: "Ordre d'affichage" },
   ],
 };

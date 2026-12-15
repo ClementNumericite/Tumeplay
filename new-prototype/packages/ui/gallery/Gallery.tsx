@@ -178,7 +178,12 @@ function ThemeSection({ theme, logo }: { theme: Theme; logo: string }) {
 
         <Panel title="TextField, TextareaField, SelectField">
           <TextField id={`${theme}-code`} label="Code postal" inputMode="numeric" />
-          <TextField id={`${theme}-disabled`} label="Champ désactivé" disabled defaultValue="97320" />
+          <TextField
+            id={`${theme}-disabled`}
+            label="Champ désactivé"
+            disabled
+            defaultValue="97320"
+          />
           <SelectField
             id={`${theme}-quartier`}
             label="Ton quartier"
@@ -235,8 +240,18 @@ function ThemeSection({ theme, logo }: { theme: Theme; logo: string }) {
             description="Créneaux des 14 prochains jours."
             defaultValue="b"
             options={[
-              { value: "a", label: "Mardi 22 décembre", description: "14 h 00 – 14 h 30", meta: "3 places" },
-              { value: "b", label: "Mercredi 23 décembre", description: "9 h 00 – 9 h 30", meta: "1 place" },
+              {
+                value: "a",
+                label: "Mardi 22 décembre",
+                description: "14 h 00 – 14 h 30",
+                meta: "3 places",
+              },
+              {
+                value: "b",
+                label: "Mercredi 23 décembre",
+                description: "9 h 00 – 9 h 30",
+                meta: "1 place",
+              },
               {
                 value: "c",
                 label: "Jeudi 24 décembre",

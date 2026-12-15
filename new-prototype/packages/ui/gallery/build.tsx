@@ -64,4 +64,6 @@ const html = `<!doctype html>
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(path.join(outDir, "index.html"), html);
-console.log(`Gallery written to ${path.join(outDir, "index.html")} (${Math.round(html.length / 1024)} KB)`);
+console.log(
+  `Gallery written to ${path.join(outDir, "index.html")} (${Math.round(html.length / 1024)} KB)`,
+);

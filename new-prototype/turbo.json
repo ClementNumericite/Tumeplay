@@ -2,12 +2,33 @@
   "agentGuidance": false,
   "$schema": "https://v2-11-14.turborepo.dev/schema.json",
   "ui": "tui",
+  "globalPassThroughEnv": [
+    "NEXT_TELEMETRY_DISABLED",
+    "TURBO_TELEMETRY_DISABLED",
+    "DO_NOT_TRACK",
+    "NODE_OPTIONS",
+    "NODE_EXTRA_CA_CERTS",
+    "CI"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**"],
-      "env": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PAYLOAD_SECRET", "APP_URL", "PORT"]
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "!tests/**", "!**/*.md"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
+      "env": [
+        "NODE_ENV",
+        "NEXT_DIST_DIR",
+        "DATABASE_URI",
+        "POSTGRESQL_ADDON_URI",
+        "DATABASE_PUSH",
+        "PAYLOAD_SECRET",
+        "APP_URL",
+        "PHONE_HASH_SECRET",
+        "SMS_DRIVER",
+        "DEMO_MODE",
+        "ALLOW_DEMO_IN_PRODUCTION",
+        "PORT"
+      ]
     },
     "lint": {
       "dependsOn": ["^lint"]
@@ -18,9 +39,21 @@
     "check-types": {
       "dependsOn": ["topo"]
     },
+    "generate:types": {
+      "cache": false
+    },
+    "generate:importmap": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PORT", "NEXT_DIST_DIR"]
+    },
+    "start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PORT", "HOSTNAME"]
     },
     "//#setup": {
       "cache": false

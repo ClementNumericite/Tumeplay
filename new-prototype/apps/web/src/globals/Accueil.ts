@@ -27,6 +27,10 @@ export const Accueil: GlobalConfig = {
     },
     { name: "titreAccueil", type: "text", label: "Titre de l'accueil" },
     { name: "introAccueil", type: "textarea", label: "Introduction de l'accueil" },
-    { name: "mentionInstitutionnelle", type: "textarea", label: "Mention institutionnelle (pied de page)" },
+    {
+      name: "mentionInstitutionnelle",
+      type: "textarea",
+      label: "Mention institutionnelle (pied de page)",
+    },
   ],
 };

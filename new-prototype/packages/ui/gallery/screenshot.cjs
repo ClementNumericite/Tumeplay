@@ -28,7 +28,10 @@ async function main() {
     );
     if (overflowing.length > 0) {
       problems += overflowing.length;
-      console.error(`${width}px: ${overflowing.length} element(s) overflow`, overflowing.slice(0, 10));
+      console.error(
+        `${width}px: ${overflowing.length} element(s) overflow`,
+        overflowing.slice(0, 10),
+      );
     }
     for (const theme of ["dark", "pro"]) {
       const section = page.locator(".gallery-theme").nth(theme === "dark" ? 0 : 1);

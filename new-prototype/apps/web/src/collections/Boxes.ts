@@ -18,7 +18,10 @@ function boxRuleError(box: BoxShape): { path: string; message: string } | null {
     const n = box.nbProduitsAuChoix ?? 0;
     const max = box.maxParProduit ?? 0;
     if (!Number.isInteger(n) || n < 1) {
-      return { path: "nbProduitsAuChoix", message: "Indiquez le nombre d'articles à choisir (au moins 1)." };
+      return {
+        path: "nbProduitsAuChoix",
+        message: "Indiquez le nombre d'articles à choisir (au moins 1).",
+      };
     }
     if (!Number.isInteger(max) || max < 1 || max > n) {
       return {
@@ -50,7 +53,7 @@ function boxRuleError(box: BoxShape): { path: string; message: string } | null {
 
 const enforceBoxRules: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
   const error = boxRuleError({ ...(originalDoc as BoxShape | undefined), ...(data as BoxShape) });
-  if (error) throw new ValidationError({ collection: "boxes", errors: [error], req });
+  if (error) throw new ValidationError({ collection: "boxes", errors: [error], req }, req.t);
   return data;
 };
 
@@ -106,8 +109,21 @@ export const Boxes: CollectionConfig = {
         {
           type: "row",
           fields: [
-            { name: "produit", type: "relationship", relationTo: "produits", label: "Produit", required: true },
-            { name: "quantite", type: "number", label: "Quantité", required: true, defaultValue: 1, min: 1 },
+            {
+              name: "produit",
+              type: "relationship",
+              relationTo: "produits",
+              label: "Produit",
+              required: true,
+            },
+            {
+              name: "quantite",
+              type: "number",
+              label: "Quantité",
+              required: true,
+              defaultValue: 1,
+              min: 1,
+            },
             {
               name: "langue",
               type: "select",

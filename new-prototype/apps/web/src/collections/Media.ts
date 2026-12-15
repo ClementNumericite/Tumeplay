@@ -1,9 +1,30 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CollectionConfig } from "payload";
+import type { CollectionAfterReadHook, CollectionConfig } from "payload";
 import { anyone, editors } from "../access";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function relative(url: unknown): unknown {
+  if (typeof url !== "string" || url.startsWith("/")) return url;
+  const parsed = URL.parse(url);
+  return parsed ? `${parsed.pathname}${parsed.search}` : url;
+}
+
+// Payload prefixes file URLs with serverURL; relative URLs match next/image `localPatterns`.
+const relativeUrls: CollectionAfterReadHook = ({ doc }) => {
+  const sizes = doc.sizes as Record<string, { url?: unknown }> | undefined;
+  return {
+    ...doc,
+    url: relative(doc.url),
+    thumbnailURL: relative(doc.thumbnailURL),
+    ...(sizes && {
+      sizes: Object.fromEntries(
+        Object.entries(sizes).map(([name, size]) => [name, { ...size, url: relative(size.url) }]),
+      ),
+    }),
+  };
+};
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -15,6 +36,7 @@ export const Media: CollectionConfig = {
     description: "Images et fichiers audio des thèmes, contenus, questions, box et produits.",
   },
   access: { read: anyone, create: editors, update: editors, delete: editors },
+  hooks: { afterRead: [relativeUrls] },
   upload: {
     staticDir: path.resolve(dirname, "../../media"),
     mimeTypes: [
@@ -41,7 +63,9 @@ export const Media: CollectionConfig = {
       name: "alt",
       type: "text",
       label: "Texte alternatif",
-      admin: { description: "Décrit l'image pour les lecteurs d'écran. Vide pour une image décorative." },
+      admin: {
+        description: "Décrit l'image pour les lecteurs d'écran. Vide pour une image décorative.",
+      },
     },
   ],
 };

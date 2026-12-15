@@ -1,4 +1,9 @@
-import { LIBELLES_STATUT, LIBELLES_TRANCHE_AGE, STATUTS_COMMANDE, TRANCHES_AGE } from "@repo/domain";
+import {
+  LIBELLES_STATUT,
+  LIBELLES_TRANCHE_AGE,
+  STATUTS_COMMANDE,
+  TRANCHES_AGE,
+} from "@repo/domain";
 
 type Option = { label: string; value: string };
 

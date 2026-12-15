@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
+import path from "node:path";
 import pg from "pg";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -18,10 +19,18 @@ if (!database.startsWith("tumeplay")) {
 const client = new pg.Client({ connectionString });
 await client.connect();
 try {
-  await client.query(
-    "DROP SCHEMA IF EXISTS pilotage CASCADE; DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;",
+  await client.query(`
+    DROP SCHEMA IF EXISTS pilotage CASCADE;
+    DROP SCHEMA IF EXISTS public CASCADE;
+    CREATE SCHEMA public;
+    ALTER SCHEMA public OWNER TO pg_database_owner;
+    GRANT USAGE ON SCHEMA public TO PUBLIC;
+    COMMENT ON SCHEMA public IS 'standard public schema';
+  `);
+  rmSync(path.resolve(import.meta.dirname, "../media"), { recursive: true, force: true });
+  console.log(
+    `Database "${database}" reset: schemas public and pilotage dropped, uploaded media removed.`,
   );
-  console.log(`Database "${database}" reset: schemas public and pilotage dropped, public recreated.`);
 } finally {
   await client.end();
 }

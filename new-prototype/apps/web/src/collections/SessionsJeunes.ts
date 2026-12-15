@@ -36,7 +36,13 @@ export const SessionsJeunes: CollectionConfig = {
       options: origineOptions,
       admin: { readOnly: true },
     },
-    { name: "relais", type: "relationship", relationTo: "relais", label: "Relais", admin: { readOnly: true } },
+    {
+      name: "relais",
+      type: "relationship",
+      relationTo: "relais",
+      label: "Relais",
+      admin: { readOnly: true },
+    },
     {
       name: "quizTermines",
       type: "number",

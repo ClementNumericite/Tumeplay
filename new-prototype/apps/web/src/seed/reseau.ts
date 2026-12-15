@@ -1,6 +1,7 @@
 // Phone numbers below are in the ARCEP range reserved for fiction (06 39 98 xx xx).
 // Quartier lists are PROVISIONAL (real locality names, not validated by the town halls): replace
 // them with the lists provided by Saint-Laurent-du-Maroni, Mana and Apatou.
+import type { RequiredDataFromCollectionSlug } from "payload";
 import type { Referent } from "@/payload-types";
 import type { Seeder } from "./helpers";
 
@@ -45,7 +46,7 @@ const creneau = (jour: Creneau["jour"], debut: string, fin: string, capacite: nu
 const REFERENTS: {
   email: string;
   commune: CommuneName;
-  data: Omit<Referent, "id" | "commune" | "email" | "updatedAt" | "createdAt">;
+  data: Omit<RequiredDataFromCollectionSlug<"referents">, "commune" | "email" | "password">;
 }[] = [
   {
     email: "infirmerie.lycee@referents.tumeplay.test",
@@ -173,7 +174,8 @@ const LIEUX_UTILES = [
     categorie: "urgence",
     commune: null,
     telephone: "119",
-    description: "Numéro gratuit, 24 h/24, pour les enfants et adolescents en danger ou en risque de l'être.",
+    description:
+      "Numéro gratuit, 24 h/24, pour les enfants et adolescents en danger ou en risque de l'être.",
   },
 ] as const;
 
@@ -202,7 +204,10 @@ export async function seedReseau(seeder: Seeder, password: string, produitIds: r
   };
 
   for (const relais of RELAIS) {
-    await seeder.findOrCreate("relais", { code: { equals: relais.code } }, () => ({ ...relais, actif: true }));
+    await seeder.findOrCreate("relais", { code: { equals: relais.code } }, () => ({
+      ...relais,
+      actif: true,
+    }));
   }
 
   for (const [index, lieu] of LIEUX_UTILES.entries()) {
@@ -215,18 +220,26 @@ export async function seedReseau(seeder: Seeder, password: string, produitIds: r
   }
 
   for (const [index, referent] of REFERENTS.entries()) {
-    const doc = await seeder.findOrCreate("referents", { email: { equals: referent.email } }, () => ({
-      ...referent.data,
-      email: referent.email,
-      password,
-      commune: communeId(referent.commune),
-      formeLe: "2026-11-02T12:00:00.000Z",
-    }));
+    const doc = await seeder.findOrCreate(
+      "referents",
+      { email: { equals: referent.email } },
+      () => ({
+        ...referent.data,
+        email: referent.email,
+        password,
+        commune: communeId(referent.commune),
+        formeLe: "2026-11-02T12:00:00.000Z",
+      }),
+    );
     for (const [rang, produit] of produitIds.entries()) {
       await seeder.findOrCreate(
         "stocks",
         { and: [{ referent: { equals: doc.id } }, { produit: { equals: produit } }] },
-        () => ({ referent: doc.id, produit, quantite: index === 1 && rang === 0 ? 2 : 10 + ((index + rang) % 4) * 10 }),
+        () => ({
+          referent: doc.id,
+          produit,
+          quantite: index === 1 && rang === 0 ? 2 : 10 + ((index + rang) % 4) * 10,
+        }),
       );
     }
   }

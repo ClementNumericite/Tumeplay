@@ -30,16 +30,19 @@ const trackStatusChange: CollectionBeforeChangeHook = ({ data, operation, origin
   const to = (data.statut ?? from) as StatutCommande;
   if (to === from) return data;
   if (!canTransition(from, to)) {
-    throw new ValidationError({
-      collection: "commandes",
-      errors: [
-        {
-          path: "statut",
-          message: `Une commande « ${LIBELLES_STATUT[from]} » ne peut pas passer à « ${LIBELLES_STATUT[to]} ».`,
-        },
-      ],
-      req,
-    });
+    throw new ValidationError(
+      {
+        collection: "commandes",
+        errors: [
+          {
+            path: "statut",
+            message: `Une commande « ${LIBELLES_STATUT[from]} » ne peut pas passer à « ${LIBELLES_STATUT[to]} ».`,
+          },
+        ],
+        req,
+      },
+      req.t,
+    );
   }
   if (req.user?.collection !== "users") return data;
   const now = new Date().toISOString();
@@ -104,15 +107,34 @@ export const Commandes: CollectionConfig = {
       options: statutCommandeOptions,
       admin: { position: "sidebar" },
     },
-    { name: "box", type: "relationship", relationTo: "boxes", label: "Box", required: true, ...locked },
-    { name: "langueLivret", type: "select", label: "Langue du livret", options: langueOptions, ...locked },
+    {
+      name: "box",
+      type: "relationship",
+      relationTo: "boxes",
+      label: "Box",
+      required: true,
+      ...locked,
+    },
+    {
+      name: "langueLivret",
+      type: "select",
+      label: "Langue du livret",
+      options: langueOptions,
+      ...locked,
+    },
     {
       name: "produitsChoisis",
       type: "array",
       label: "Produits choisis (box sur mesure)",
       ...locked,
       fields: [
-        { name: "produit", type: "relationship", relationTo: "produits", label: "Produit", required: true },
+        {
+          name: "produit",
+          type: "relationship",
+          relationTo: "produits",
+          label: "Produit",
+          required: true,
+        },
         { name: "quantite", type: "number", label: "Quantité", required: true, min: 1 },
       ],
     },
@@ -179,7 +201,13 @@ export const Commandes: CollectionConfig = {
           required: true,
           ...locked,
         },
-        { name: "quartier", type: "relationship", relationTo: "quartiers", label: "Quartier", ...locked },
+        {
+          name: "quartier",
+          type: "relationship",
+          relationTo: "quartiers",
+          label: "Quartier",
+          ...locked,
+        },
       ],
     },
     {
@@ -189,7 +217,13 @@ export const Commandes: CollectionConfig = {
         { name: "relais", type: "relationship", relationTo: "relais", label: "Relais", ...locked },
       ],
     },
-    { name: "session", type: "relationship", relationTo: "sessions-jeunes", label: "Session", ...locked },
+    {
+      name: "session",
+      type: "relationship",
+      relationTo: "sessions-jeunes",
+      label: "Session",
+      ...locked,
+    },
     { name: "pointsDepenses", type: "number", label: "Points dépensés", ...locked },
     { name: "consentementSms", type: "checkbox", label: "Consentement SMS", ...locked },
     { name: "jetonHash", type: "text", index: true, ...secret },
@@ -256,7 +290,13 @@ export const Commandes: CollectionConfig = {
           type: "array",
           label: "Produits remis",
           fields: [
-            { name: "produit", type: "relationship", relationTo: "produits", label: "Produit", required: true },
+            {
+              name: "produit",
+              type: "relationship",
+              relationTo: "produits",
+              label: "Produit",
+              required: true,
+            },
             { name: "quantite", type: "number", label: "Quantité", required: true, min: 1 },
           ],
         },
@@ -333,8 +373,20 @@ export const Commandes: CollectionConfig = {
               required: true,
               admin: { date: { pickerAppearance: "dayAndTime" } },
             },
-            { name: "statut", type: "select", label: "Statut", required: true, options: statutCommandeOptions },
-            { name: "acteur", type: "select", label: "Acteur", required: true, options: acteurOptions },
+            {
+              name: "statut",
+              type: "select",
+              label: "Statut",
+              required: true,
+              options: statutCommandeOptions,
+            },
+            {
+              name: "acteur",
+              type: "select",
+              label: "Acteur",
+              required: true,
+              options: acteurOptions,
+            },
             { name: "detail", type: "text", label: "Détail" },
           ],
         },

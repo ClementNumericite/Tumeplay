@@ -23,7 +23,13 @@ function inline(text: string): LexicalNode[] {
 
 function blockNode(block: Block): LexicalNode {
   if (block.kind === "p") {
-    return { type: "paragraph", ...element, textFormat: 0, textStyle: "", children: inline(block.text) };
+    return {
+      type: "paragraph",
+      ...element,
+      textFormat: 0,
+      textStyle: "",
+      children: inline(block.text),
+    };
   }
   if (block.kind === "ul") {
     return {

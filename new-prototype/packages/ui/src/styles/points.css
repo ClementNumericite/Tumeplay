@@ -8,6 +8,7 @@
     font-weight: var(--fw-bold);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    border-radius: var(--r-pill);
     text-decoration: none;
     color: #c80652;
   }

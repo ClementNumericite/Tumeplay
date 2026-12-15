@@ -11,7 +11,11 @@ export const DEFAULT_SEED_PASSWORD = "tumeplay-demo-2026";
 
 const STAFF = [
   { email: "admin@tumeplay.example.org", nom: "Administration (démonstration)", role: "admin" },
-  { email: "contenu@tumeplay.example.org", nom: "Équipe contenus (démonstration)", role: "contenu" },
+  {
+    email: "contenu@tumeplay.example.org",
+    nom: "Équipe contenus (démonstration)",
+    role: "contenu",
+  },
   { email: "pilotage@tumeplay.example.org", nom: "Pilotage ARS (démonstration)", role: "pilotage" },
 ] as const;
 
@@ -21,7 +25,10 @@ const seeder = new Seeder(payload);
 
 try {
   for (const user of STAFF) {
-    await seeder.findOrCreate("users", { email: { equals: user.email } }, () => ({ ...user, password }));
+    await seeder.findOrCreate("users", { email: { equals: user.email } }, () => ({
+      ...user,
+      password,
+    }));
   }
   const snapshot = loadSnapshot();
   await seedParametres(seeder, snapshot.parametres);

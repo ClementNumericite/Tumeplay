@@ -54,7 +54,10 @@ export async function seedAccueil(seeder: Seeder) {
   if (!neverSaved(current)) return;
   const diapositives = [];
   for (const [index, diapositive] of DIAPOSITIVES.entries()) {
-    const image = await seeder.media(path.join(ASSETS, `bienvenue-${index + 1}.jpg`), diapositive.alt);
+    const image = await seeder.media(
+      path.join(ASSETS, `bienvenue-${index + 1}.jpg`),
+      diapositive.alt,
+    );
     diapositives.push({ titre: diapositive.titre, texte: diapositive.texte, image });
   }
   await payload.updateGlobal({
