@@ -31,9 +31,16 @@ try {
     GRANT USAGE ON SCHEMA public TO PUBLIC;
     COMMENT ON SCHEMA public IS 'standard public schema';
   `);
-  rmSync(path.resolve(import.meta.dirname, "../media"), { recursive: true, force: true });
+  const mediaDir = path.resolve(
+    process.env.MEDIA_DIR || path.join(import.meta.dirname, "../media"),
+  );
+  // Only a folder named "media" is emptied, so a mistyped MEDIA_DIR cannot wipe anything else.
+  const mediaRemoved = path.basename(mediaDir) === "media";
+  if (mediaRemoved) rmSync(mediaDir, { recursive: true, force: true });
   console.log(
-    `Database "${database}" reset: schemas public and pilotage dropped, uploaded media removed.`,
+    `Database "${database}" reset: schemas public and pilotage dropped, uploaded media ${
+      mediaRemoved ? "removed" : `left in ${mediaDir}`
+    }.`,
   );
 } finally {
   await client.end();

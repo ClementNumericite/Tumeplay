@@ -23,15 +23,22 @@ export function uid(): string {
   return `${Date.now().toString(36)}${sequence.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** A number from the range reserved for fiction (06 39 98 xx xx) with no active order yet. */
+const drawnPhones = new Set<string>();
+
+/**
+ * A number from the range reserved for fiction (06 39 98 xx xx) that no order has used, whatever
+ * its status: a handed-over order still blocks its number through the delay rule.
+ * Drawn from 2000 upwards: tests that need a fixed number take theirs below.
+ */
 export async function fictionalPhone(tx?: Tx): Promise<string> {
   for (;;) {
-    const national = `063998${String(Math.floor(Math.random() * 10_000)).padStart(4, "0")}`;
+    const national = `063998${2000 + Math.floor(Math.random() * 8000)}`;
+    if (drawnPhones.has(national)) continue;
+    drawnPhones.add(national);
     const phone = normalizePhone(national);
     if (!phone.ok) throw new Error("Invalid fictional phone number");
     const [row] = await query(
-      sql`select 1 from commandes where telephone_hash = ${fingerprint("tel", phone.e164)}
-             and statut in ('a_confirmer', 'confirmee', 'non_venu')`,
+      sql`select 1 from commandes where telephone_hash = ${fingerprint("tel", phone.e164)}`,
       tx,
     );
     if (!row) return national;

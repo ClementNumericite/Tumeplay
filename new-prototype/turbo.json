@@ -48,12 +48,18 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PORT", "NEXT_DIST_DIR"]
+      "passThroughEnv": [
+        "DATABASE_URI",
+        "POSTGRESQL_ADDON_URI",
+        "PORT",
+        "NEXT_DIST_DIR",
+        "MEDIA_DIR"
+      ]
     },
     "start": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PORT", "HOSTNAME"]
+      "passThroughEnv": ["DATABASE_URI", "POSTGRESQL_ADDON_URI", "PORT", "HOSTNAME", "MEDIA_DIR"]
     },
     "//#setup": {
       "cache": false

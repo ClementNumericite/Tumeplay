@@ -40,6 +40,7 @@ const envSchema = z
     METABASE_SITE_URL: optionalUrl,
     METABASE_EMBED_SECRET: optionalText,
     METABASE_DASHBOARD_ID: optionalText,
+    MEDIA_DIR: optionalText,
   })
   .superRefine((env, ctx) => {
     if (!env.DATABASE_URI && !env.POSTGRESQL_ADDON_URI) {
