@@ -24,6 +24,7 @@
     "@payloadcms/ui": "catalog:",
     "@repo/domain": "workspace:*",
     "@repo/legacy-import": "workspace:*",
+    "@repo/ui": "workspace:*",
     "graphql": "catalog:",
     "next": "catalog:",
     "payload": "catalog:",
@@ -35,10 +36,12 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:"
   }

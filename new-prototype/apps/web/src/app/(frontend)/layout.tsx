@@ -1,15 +1,42 @@
-import type { Metadata } from "next";
+import "./globals.css";
+import "@repo/ui/styles.css";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { SkipLink } from "@/components/shell/SkipLink";
+import { env } from "@/env";
 
 export const metadata: Metadata = {
-  title: "TuMePlay Guyane",
-  description: "Informe-toi, teste-toi et reçois ta box de prévention gratuitement.",
+  metadataBase: new URL(env.APP_URL),
+  title: { default: "TuMePlay Guyane", template: "%s — TuMePlay Guyane" },
+  description:
+    "Informe-toi sur la sexualité, teste tes connaissances avec des quiz et reçois ta box de prévention gratuitement, dans l'Ouest guyanais.",
+  applicationName: "TuMePlay Guyane",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  formatDetection: { telephone: false, email: false, address: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
+  colorScheme: "dark",
 };
 
 export default function FrontendLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        <SkipLink />
+        {children}
+      </body>
     </html>
   );
 }
