@@ -7,6 +7,7 @@ import { extractSnapshot } from "./extract/extract";
 import { formatExtractionReport } from "./extract/report";
 import { fetchMedia } from "./media";
 import { formatRestoreReport, redactUri, restoreBackup } from "./restore/restore";
+import { ALLOW_LIST, filterTocDetailed } from "./restore/toc";
 import { loadSnapshot, serializeSnapshot } from "./snapshot";
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -17,6 +18,7 @@ const USAGE = `Usage:
   restore --dump <file> --database <uri> [--force-clean]
   extract [--database <uri>] [--out <file>] [--zone guyane] [--strict]
   fetch-media --base-url <legacy site origin> [--out <dir>] [--snapshot <file>] [--concurrency 4]
+  filter-toc < full.toc > allow.toc   (allow-list a "pg_restore --list" output, e.g. for docker)
 
 The database URI may also come from LEGACY_DATABASE_URI.`;
 
@@ -116,10 +118,27 @@ async function fetchMediaCommand(args: string[]): Promise<number> {
   return report.failed.length > 0 ? 1 : 0;
 }
 
+async function filterTocCommand(args: string[]): Promise<number> {
+  parseArgs({ args, options: {} });
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  const result = filterTocDetailed(Buffer.concat(chunks).toString("utf8"), ALLOW_LIST);
+  if (result.restored.length === 0) {
+    console.error("No allow-listed table data found in the TOC read from stdin");
+    return 1;
+  }
+  process.stdout.write(result.toc.endsWith("\n") ? result.toc : `${result.toc}\n`);
+  console.error(
+    `Kept data of ${result.restored.length} tables, excluded ${result.excluded.length} data entries`,
+  );
+  return 0;
+}
+
 const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
   restore: restoreCommand,
   extract: extractCommand,
   "fetch-media": fetchMediaCommand,
+  "filter-toc": filterTocCommand,
 };
 
 export async function main(argv: string[]): Promise<number> {
