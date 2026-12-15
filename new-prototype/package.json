@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "bash scripts/setup-env.sh",
+    "setup:env": "bash scripts/setup-env.sh",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "start": "pnpm --filter @repo/web start",

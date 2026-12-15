@@ -1,4 +1,5 @@
 export { cx } from "./cx";
+export { typo } from "./typo";
 export { Alert, type AlertProps, type AlertTone } from "./components/Alert";
 export { BackLink, type BackLinkProps } from "./components/BackLink";
 export {

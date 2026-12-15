@@ -1,0 +1,16 @@
+const NBSP = "\u00a0";
+const NARROW_NBSP = "\u202f";
+
+// French typography for text shown on screen: punctuation never starts a line alone, apostrophes are curly.
+// Display only: SMS bodies stay plain (GSM-7) and stored content is left as typed.
+export function typo(text: string): string {
+  return text
+    .replace(/(\p{L})'(?=\p{L})/gu, "$1’")
+    .replace(/ ([?!;])/g, `${NARROW_NBSP}$1`)
+    .replace(/ :(?=\s|$)/g, `${NBSP}:`)
+    .replace(/« /g, `«${NBSP}`)
+    .replace(/ »/g, `${NBSP}»`)
+    .replace(/(\d) h(?: (\d{2}))?(?!\p{L})/gu, (_match, hour: string, minutes?: string) =>
+      minutes === undefined ? `${hour}${NBSP}h` : `${hour}${NBSP}h${NBSP}${minutes}`,
+    );
+}

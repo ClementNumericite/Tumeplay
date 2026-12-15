@@ -9,7 +9,11 @@ if (!connectionString) throw new Error("DATABASE_URI is not set.");
 if (process.env.NODE_ENV === "production") {
   throw new Error("db:reset refuses to run with NODE_ENV=production.");
 }
-const database = decodeURIComponent(new URL(connectionString).pathname.slice(1));
+const url = new URL(connectionString);
+if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+  throw new Error(`db:reset only runs against a local database, not "${url.hostname}".`);
+}
+const database = decodeURIComponent(url.pathname.slice(1));
 if (!database.startsWith("tumeplay")) {
   throw new Error(
     `db:reset refuses to drop database "${database}": its name must start with "tumeplay".`,

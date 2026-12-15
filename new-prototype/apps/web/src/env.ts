@@ -10,6 +10,8 @@ const optionalText = z
   .optional()
   .transform((value) => (value === undefined || value.trim() === "" ? undefined : value));
 
+const DEV_SECRET_PREFIX = "dev-only-";
+
 const optionalUrl = optionalText.pipe(z.url().optional());
 
 const envSchema = z
@@ -51,6 +53,17 @@ const envSchema = z
       });
     }
     const running = env.NEXT_PHASE !== "phase-production-build";
+    if (running && env.NODE_ENV === "production") {
+      for (const name of ["PAYLOAD_SECRET", "PHONE_HASH_SECRET", "CRON_SECRET"] as const) {
+        if (env[name]?.startsWith(DEV_SECRET_PREFIX)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [name],
+            message: `${name} still holds the development value from .env.example`,
+          });
+        }
+      }
+    }
     if (
       running &&
       env.NODE_ENV === "production" &&

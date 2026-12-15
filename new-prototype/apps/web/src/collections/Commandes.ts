@@ -1,10 +1,19 @@
-import { canTransition, LIBELLES_STATUT, type StatutCommande } from "@repo/domain";
+import { type PostgresAdapter, sql } from "@payloadcms/db-postgres";
+import { canTransition, LIBELLES_STATUT, refundsPoints } from "@repo/domain";
 import {
   type CollectionBeforeChangeHook,
   type CollectionConfig,
   type Field,
+  type PayloadRequest,
   ValidationError,
 } from "payload";
+import {
+  DATE_DU_STATUT,
+  EVENEMENT_DU_STATUT,
+  personalDataErasure,
+  STATUTS_FINAUX,
+} from "../lib/commandes";
+import type { Commande } from "../payload-types";
 import { admin, adminField, nobody, nobodyField, supervisors } from "../access";
 import {
   acteurOptions,
@@ -14,20 +23,35 @@ import {
   trancheAgeOptions,
 } from "../fields/options";
 
-const DATE_DU_STATUT: Partial<Record<StatutCommande, string>> = {
-  confirmee: "confirmeeLe",
-  remise: "remiseLe",
-  non_venu: "nonVenuLe",
-  expiree: "expireeLe",
-  annulee: "annuleeLe",
-};
+type RelationValue = number | { id: number } | null | undefined;
 
-const STATUTS_FINAUX: readonly StatutCommande[] = ["remise", "expiree", "annulee"];
+function relationId(value: RelationValue): number | null {
+  if (value == null) return null;
+  return typeof value === "number" ? value : value.id;
+}
 
-const trackStatusChange: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+async function refundSession(req: PayloadRequest, sessionId: number, points: number) {
+  const adapter = req.payload.db as unknown as PostgresAdapter;
+  const transactionID = await req.transactionID;
+  const db =
+    (transactionID !== undefined && adapter.sessions[transactionID]?.db) || adapter.drizzle;
+  const result = await db.execute(
+    sql`update sessions_jeunes set points = coalesce(points, 0) + ${points}, updated_at = now()
+         where id = ${sessionId} returning id`,
+  );
+  return result.rows.length > 0;
+}
+
+/** Staff status changes follow the same rules as `transitionOrder` (history, refund, erasure, event). */
+const trackStatusChange: CollectionBeforeChangeHook<Commande> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
   if (operation !== "update" || !originalDoc) return data;
-  const from = originalDoc.statut as StatutCommande;
-  const to = (data.statut ?? from) as StatutCommande;
+  const from = originalDoc.statut;
+  const to = data.statut ?? from;
   if (to === from) return data;
   if (!canTransition(from, to)) {
     throw new ValidationError(
@@ -46,26 +70,50 @@ const trackStatusChange: CollectionBeforeChangeHook = ({ data, operation, origin
   }
   if (req.user?.collection !== "users") return data;
   const now = new Date().toISOString();
+  const sessionId = relationId(originalDoc.session);
+  const points = Number(originalDoc.pointsDepenses ?? 0);
+  const refunded =
+    to === "annulee" &&
+    refundsPoints(from, "equipe") &&
+    sessionId !== null &&
+    points > 0 &&
+    (await refundSession(req, sessionId, points));
   const dateField = DATE_DU_STATUT[to];
-  const next: Record<string, unknown> = {
-    ...data,
-    ...(dateField ? { [dateField]: now } : {}),
-    historique: [
-      ...((originalDoc.historique as unknown[] | undefined) ?? []),
-      { date: now, statut: to, acteur: "equipe", detail: "Modifié depuis le back-office" },
-    ],
-  };
-  if (to === "annulee") next.annuleePar = "equipe";
-  if (STATUTS_FINAUX.includes(to)) {
-    Object.assign(next, {
-      prenom: null,
-      telephone: null,
-      empreinteIp: null,
-      jetonHash: null,
-      donneesEffaceesLe: now,
+  const eventType = EVENEMENT_DU_STATUT[to];
+  if (eventType) {
+    await req.payload.create({
+      collection: "evenements",
+      data: {
+        type: eventType,
+        session: sessionId === null ? null : String(sessionId),
+        trancheAge: originalDoc.trancheAge,
+        origine: originalDoc.origine,
+        commune: relationId(originalDoc.commune),
+        referent: relationId(originalDoc.referent),
+        box: relationId(originalDoc.box),
+        valeur: refunded ? points : null,
+      },
+      depth: 0,
+      req,
     });
   }
-  return next;
+  return {
+    ...data,
+    ...(dateField ? { [dateField]: now } : {}),
+    ...(to === "annulee" ? { annuleePar: "equipe" as const } : {}),
+    ...(STATUTS_FINAUX.includes(to) ? personalDataErasure(now) : {}),
+    historique: [
+      ...(originalDoc.historique ?? []),
+      {
+        date: now,
+        statut: to,
+        acteur: "equipe" as const,
+        detail: ["Modifié depuis le back-office", refunded ? `${points} points rendus` : null]
+          .filter(Boolean)
+          .join(" · "),
+      },
+    ],
+  };
 };
 
 const locked = { access: { update: nobodyField }, admin: { readOnly: true } } as const;

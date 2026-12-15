@@ -5,9 +5,15 @@ import {
   type StatutCommande,
   STATUTS_COMMANDE,
 } from "@repo/domain";
+import {
+  DATE_DU_STATUT,
+  EVENEMENT_DU_STATUT,
+  personalDataErasure,
+  STATUTS_FINAUX,
+} from "@/lib/commandes";
 import type { Commande } from "@/payload-types";
 import { advisoryLock, inTransaction, query, sql, type Tx } from "../db";
-import { type EvenementType, logEvent } from "../evenements";
+import { logEvent } from "../evenements";
 import { getPayload } from "../payload";
 import { creditPoints } from "../session";
 
@@ -25,23 +31,7 @@ export type TransitionResult =
   | { ok: true; commande: Commande; from: StatutCommande; pointsRendus: number }
   | { ok: false; code: "introuvable" | "transition_interdite"; message: string };
 
-export const STATUTS_FINAUX: readonly StatutCommande[] = ["remise", "expiree", "annulee"];
-
-const DATE_DU_STATUT: Partial<Record<StatutCommande, keyof Commande>> = {
-  confirmee: "confirmeeLe",
-  remise: "remiseLe",
-  non_venu: "nonVenuLe",
-  expiree: "expireeLe",
-  annulee: "annuleeLe",
-};
-
-const EVENEMENT_DU_STATUT: Partial<Record<StatutCommande, EvenementType>> = {
-  confirmee: "commande_confirmee",
-  remise: "commande_remise",
-  non_venu: "commande_non_venu",
-  expiree: "commande_expiree",
-  annulee: "commande_annulee",
-};
+export { STATUTS_FINAUX };
 
 type LockedOrder = {
   statut: StatutCommande;
@@ -54,16 +44,6 @@ type LockedOrder = {
   referent_id: number | null;
   box_id: number | null;
 };
-
-function personalDataErasure(now: string) {
-  return {
-    prenom: null,
-    telephone: null,
-    empreinteIp: null,
-    jetonHash: null,
-    donneesEffaceesLe: now,
-  };
-}
 
 /** Erases first name, phone number, IP fingerprint and SMS-link token; the phone fingerprint stays for the delay rule. */
 export async function eraseOrderPersonalData(
@@ -81,10 +61,8 @@ export async function eraseOrderPersonalData(
 }
 
 /**
- * The only way the application changes an order's status. Locks the row, enforces the allowed
- * transitions, stamps the status date, appends `historique`, refunds the session's points on a
- * cancellation that allows it, erases personal data on final states and logs the event — all in
- * `options.tx` when given, otherwise in its own transaction.
+ * The only way the application changes a status: row lock, allowed transition, date, history,
+ * refund, erasure on final states and event, in `options.tx` or its own transaction.
  */
 export async function transitionOrder(
   orderId: number,

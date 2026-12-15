@@ -39,11 +39,11 @@ export const Media: CollectionConfig = {
   hooks: { afterRead: [relativeUrls] },
   upload: {
     staticDir: path.resolve(dirname, "../../media"),
+    // No SVG: files are served from the application origin, where an SVG could run scripts.
     mimeTypes: [
       "image/png",
       "image/jpeg",
       "image/webp",
-      "image/svg+xml",
       "audio/mpeg",
       "audio/mp4",
       "audio/x-m4a",
