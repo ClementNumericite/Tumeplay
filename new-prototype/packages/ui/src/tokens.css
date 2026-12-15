@@ -1,0 +1,156 @@
+:root {
+  color-scheme: dark;
+
+  --c-magenta: #c80652;
+  --c-magenta-hover: #a0044a;
+  --c-magenta-text: #ff5c93;
+  --c-magenta-soft: #fce7ef;
+  --c-orange: #f1732c;
+  --c-orange-text: #c2410c;
+  --c-peach-from: #e14a43;
+  --c-peach-to: #eb6934;
+
+  --c-bg: #11070b;
+  --c-header-bg: #000000;
+  --c-header-rule: #3d1d0b;
+  --c-surface: #ffffff;
+  --c-surface-raised: #1c1016;
+  --c-surface-subtle: #f6f6f6;
+  --c-text: #f6f6f6;
+  --c-text-strong: #ffffff;
+  --c-text-muted: #a8a2a5;
+  --c-text-on-surface: #4f4f4f;
+  --c-title-on-surface: #c2410c;
+  --c-link-on-surface: #c80652;
+  --c-on-accent: #ffffff;
+  --c-control-bg: #ffffff;
+  --c-control-text: #1a1014;
+  --c-border-input: #c80652;
+  --c-placeholder: #6b6467;
+  --c-dot: #888385;
+  --c-dot-active: #ffffff;
+  --c-right: #1e7b4a;
+  --c-wrong: #b3261e;
+  --c-danger-text: #ff8a80;
+  --c-danger-bg: #fdecea;
+  --c-danger-strong: #7a1f1a;
+  --c-veil: rgba(0, 0, 0, 0.6);
+  --c-photo-scrim: linear-gradient(rgba(17, 7, 11, 0.72), rgba(17, 7, 11, 0.88));
+  --c-focus: #ffd166;
+  /* Ring drawn outside a light surface, on the page background: never overridden by data-surface. */
+  --c-focus-outside: #ffd166;
+
+  --c-info-text: #1a1014;
+  --c-info-bg: #fce7ef;
+  --c-success-text: #14532d;
+  --c-success-bg: #e8f5ee;
+  --c-warning-text: #7c4a03;
+  --c-warning-bg: #fff4d6;
+
+  --ff-display: "Carter One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --ff-body: "Chivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ff-card: "Abel", "Chivo", system-ui, sans-serif;
+
+  --fs-display-xl: 2rem;
+  --lh-display-xl: 2.375rem;
+  --fs-display-l: 1.75rem;
+  --lh-display-l: 2.125rem;
+  --fs-display-m: 1.375rem;
+  --lh-display-m: 1.75rem;
+  --fs-card-title: 1.5rem;
+  --lh-card-title: 1.875rem;
+  --fs-card-title-s: 1.25rem;
+  --lh-card-title-s: 1.625rem;
+  --fs-body-l: 1.125rem;
+  --lh-body-l: 1.625rem;
+  --fs-body: 1rem;
+  --lh-body: 1.5rem;
+  --fs-body-s: 0.9375rem;
+  --lh-body-s: 1.375rem;
+  --fs-small: 0.8125rem;
+  --lh-small: 1.25rem;
+  --fw-regular: 400;
+  --fw-bold: 700;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --gutter: var(--space-4);
+
+  --r-s: 6px;
+  --r-m: 12px;
+  --r-pill: 9999px;
+  --border-w: 1px;
+  --border-w-strong: 2px;
+  --shadow-glow: 0 0 6px rgba(200, 6, 82, 0.8);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-chip: 1px 1px 8px rgba(102, 102, 102, 0.5);
+  --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.45);
+
+  --control-h-lg: 48px;
+  --control-h-md: 44px;
+  --control-h-sm: 32px;
+  --hit-min: 44px;
+  --icon-s: 20px;
+  --icon-m: 28px;
+  --icon-l: 33px;
+  --header-h: 56px;
+
+  --col-max: 480px;
+  --page-max: 1120px;
+  --dialog-max: 480px;
+  --focus-w: 3px;
+  --focus-offset: 2px;
+  --duration: 150ms;
+}
+
+/* White surfaces inside the dark theme (cards, light dialogs). */
+[data-surface="light"] {
+  color-scheme: light;
+  --c-text: #4f4f4f;
+  --c-text-strong: #1a1014;
+  --c-text-muted: #5e5358;
+  --c-magenta-text: #c80652;
+  --c-danger-text: #b3261e;
+  --c-focus: #0b57d0;
+  --c-surface-raised: #ffffff;
+}
+
+[data-theme="pro"] [data-surface="light"] {
+  --c-text: #1a1014;
+  --c-magenta-text: #a0044a;
+}
+
+[data-theme="pro"] {
+  color-scheme: light;
+  --c-bg: #f7f5f6;
+  --c-header-bg: #ffffff;
+  --c-header-rule: #e1dadd;
+  --c-surface: #ffffff;
+  --c-surface-raised: #ffffff;
+  --c-surface-subtle: #f7f5f6;
+  --c-text: #1a1014;
+  --c-text-strong: #1a1014;
+  --c-text-muted: #5e5358;
+  --c-text-on-surface: #1a1014;
+  --c-title-on-surface: #1a1014;
+  --c-magenta-text: #a0044a;
+  --c-link-on-surface: #a0044a;
+  --c-border-input: #8a7f84;
+  --c-focus: #0b57d0;
+  --c-focus-outside: #0b57d0;
+  --c-danger-text: #b3261e;
+  --c-veil: rgba(26, 16, 20, 0.45);
+  --ff-card: var(--ff-body);
+  --shadow-glow: none;
+  --shadow-card: 0 1px 2px rgba(26, 16, 20, 0.08), 0 0 0 1px #e1dadd;
+  --shadow-dialog: 0 12px 32px rgba(26, 16, 20, 0.18);
+  --control-h-lg: 44px;
+  --r-m: 8px;
+}

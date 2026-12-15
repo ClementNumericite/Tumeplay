@@ -1,0 +1,13 @@
+@layer components {
+  .tmp-underline {
+    display: block;
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--c-magenta);
+  }
+
+  .tmp-underline--center {
+    margin-inline: auto;
+  }
+}

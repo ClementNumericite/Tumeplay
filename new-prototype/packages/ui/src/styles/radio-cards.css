@@ -1,0 +1,178 @@
+@layer components {
+  .tmp-radio-cards {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tmp-radio-cards__legend {
+    margin-bottom: var(--space-3);
+    padding: 0;
+    font-size: var(--fs-body);
+    line-height: 1.25;
+    font-weight: var(--fw-bold);
+    color: var(--c-magenta-text);
+  }
+
+  .tmp-radio-cards > .tmp-field__description {
+    margin-top: calc(var(--space-2) * -1);
+    margin-bottom: var(--space-3);
+  }
+
+  .tmp-radio-cards__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .tmp-radio-cards__item {
+    position: relative;
+  }
+
+  .tmp-radio-cards__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tmp-radio-cards__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-height: var(--control-h-lg);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration) ease,
+      color var(--duration) ease,
+      box-shadow var(--duration) ease;
+  }
+
+  .tmp-radio-cards__input:focus-visible + .tmp-radio-cards__option {
+    outline: var(--focus-w) solid var(--c-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  .tmp-radio-cards__input:focus-visible + .tmp-radio-cards__option[data-surface="light"] {
+    outline-color: var(--c-focus-outside);
+  }
+
+  .tmp-radio-cards__input:disabled + .tmp-radio-cards__option {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .tmp-radio-cards__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tmp-radio-cards__description {
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+  }
+
+  .tmp-radio-cards__meta {
+    flex: none;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    font-weight: var(--fw-bold);
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__list {
+    align-items: center;
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__item {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__option {
+    justify-content: center;
+    padding: var(--space-3) var(--space-5);
+    border: var(--border-w-strong) solid var(--c-magenta);
+    border-radius: var(--r-pill);
+    background: var(--c-magenta);
+    color: var(--c-on-accent);
+    text-align: center;
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__option:hover {
+    background: var(--c-magenta-hover);
+  }
+
+  .tmp-radio-cards--pill .tmp-radio-cards__input:checked + .tmp-radio-cards__option {
+    border-color: var(--c-magenta);
+    background: var(--c-surface-subtle);
+    color: var(--c-magenta);
+    font-weight: var(--fw-bold);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  }
+
+  .tmp-radio-cards--card .tmp-radio-cards__option {
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-w-strong) solid transparent;
+    border-radius: var(--r-m);
+    background: var(--c-surface);
+    color: var(--c-text);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tmp-radio-cards--card .tmp-radio-cards__label {
+    font-weight: var(--fw-bold);
+    color: var(--c-text-strong);
+  }
+
+  .tmp-radio-cards--card .tmp-radio-cards__meta {
+    color: var(--c-magenta-text);
+  }
+
+  .tmp-radio-cards__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: var(--border-w-strong) solid var(--c-magenta);
+    border-radius: 50%;
+    color: var(--c-on-accent);
+  }
+
+  .tmp-radio-cards__tick {
+    width: 16px;
+    height: 16px;
+    visibility: hidden;
+  }
+
+  .tmp-radio-cards--card .tmp-radio-cards__input:checked + .tmp-radio-cards__option {
+    border-color: var(--c-magenta);
+  }
+
+  .tmp-radio-cards__input:checked + .tmp-radio-cards__option .tmp-radio-cards__mark {
+    background: var(--c-magenta);
+  }
+
+  .tmp-radio-cards__input:checked + .tmp-radio-cards__option .tmp-radio-cards__tick {
+    visibility: visible;
+  }
+
+  .tmp-radio-cards--card.is-invalid .tmp-radio-cards__option {
+    border-color: var(--c-danger-text);
+  }
+
+  .tmp-radio-cards > .tmp-field__error {
+    margin-top: var(--space-3);
+  }
+}

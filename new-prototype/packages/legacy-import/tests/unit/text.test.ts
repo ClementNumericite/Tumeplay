@@ -151,4 +151,27 @@ describe("normalizeRichText", () => {
       "Si tu es victime :\n• A Saint Laurent : Aides ;\n• A Cayenne : Le Refuge.",
     );
   });
+
+  it("keeps angle-bracketed words that are not HTML tags", () => {
+    expect(normalizeRichText("Écris à <ton prénom> ou <Prénom.Nom>")).toBe(
+      "Écris à <ton prénom> ou <Prénom.Nom>",
+    );
+  });
+
+  it("does not leave blank lines between HTML list items written on separate lines", () => {
+    expect(normalizeRichText("<ul>\n<li>un</li>\n<li>deux</li>\n</ul>\nSuite")).toBe(
+      "• un\n• deux\n\nSuite",
+    );
+  });
+
+  it("keeps parentheses inside Markdown link targets", () => {
+    expect(
+      normalizeRichText("Voir [Wikipédia](https://fr.wikipedia.org/wiki/Clitoris_(anatomie))."),
+    ).toBe("Voir Wikipédia (https://fr.wikipedia.org/wiki/Clitoris_(anatomie)).");
+  });
+
+  it("keeps every word of a long text", () => {
+    const long = "Un mot très long. ".repeat(20_000);
+    expect(normalizeRichText(long)).toBe(long.trim());
+  });
 });

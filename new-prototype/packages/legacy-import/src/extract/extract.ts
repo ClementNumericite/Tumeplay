@@ -336,6 +336,7 @@ export async function extractSnapshot(
   );
   const responseRows = await rows<{
     question_id: number;
+    component_id: number;
     response_A: string | null;
     response_B: string | null;
     response_C: string | null;
@@ -345,7 +346,7 @@ export async function extractSnapshot(
     right_answer: string | null;
   }>(
     db,
-    `select qc.${quoteIdent("question_id")}, r.${quoteIdent("response_A")}, r.${quoteIdent("response_B")}, r.${quoteIdent("response_C")},
+    `select qc.${quoteIdent("question_id")}, qc.${quoteIdent("component_id")}, r.${quoteIdent("response_A")}, r.${quoteIdent("response_B")}, r.${quoteIdent("response_C")},
             r.${quoteIdent("response_A_neutral")}, r.${quoteIdent("response_B_neutral")}, r.${quoteIdent("response_C_neutral")},
             r.${quoteIdent("right_answer")}
        from ${quoteIdent("questions_components")} qc
@@ -358,7 +359,7 @@ export async function extractSnapshot(
   const responsesByQuestion = new Map<number, typeof responseRows>();
   for (const row of responseRows) {
     const list = responsesByQuestion.get(row.question_id) ?? [];
-    list.push(row);
+    if (!list.some((other) => other.component_id === row.component_id)) list.push(row);
     responsesByQuestion.set(row.question_id, list);
   }
   const relatedContents = await resolveRelatedContents(
@@ -512,7 +513,11 @@ export async function extractSnapshot(
   }
 
   const itemsByBox = new Map<number, LegacyBoxItem[]>();
+  const seenBoxItems = new Set<string>();
   for (const row of boxItemRows) {
+    const linkKey = `${row.box_id}:${row.component_id}`;
+    if (seenBoxItems.has(linkKey)) continue;
+    seenBoxItems.add(linkKey);
     if (row.produit === null || !produitIds.has(row.produit)) {
       skip("box-item", row.component_id, `box ${row.box_id}: missing product (${row.produit})`);
       continue;

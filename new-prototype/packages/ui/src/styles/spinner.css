@@ -1,0 +1,30 @@
+@layer components {
+  .tmp-spinner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .tmp-spinner__circle {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: tmp-spin 0.8s linear infinite;
+  }
+
+  .tmp-spinner--sm .tmp-spinner__circle {
+    width: 18px;
+    height: 18px;
+    border-width: 2px;
+  }
+
+  @keyframes tmp-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

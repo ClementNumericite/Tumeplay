@@ -36,11 +36,25 @@ export function isDontKnowAnswer(text: string): boolean {
   return DONT_KNOW_KEYS.has(comparisonKey(text));
 }
 
+/** Needs exactly one usable component; pass each linked component once. */
 export function mapQuestionAnswers(components: readonly LegacyResponses[]): QuestionAnswersMapping {
-  if (components.length !== 1) {
-    return { ok: false, reason: `expected one responses component, found ${components.length}` };
+  if (components.length === 0) return { ok: false, reason: "no responses component" };
+  const mappings = components.map(mapComponent);
+  const usable = mappings.filter((mapping) => mapping.ok);
+  const [first] = usable;
+  if (usable.length === 1 && first !== undefined) {
+    if (components.length === 1) return first;
+    const ignored = `${components.length - 1} unusable responses component(s) ignored`;
+    return { ...first, warnings: [...first.warnings, ignored] };
   }
-  const [component] = components as [LegacyResponses];
+  if (usable.length > 1) {
+    return { ok: false, reason: `${usable.length} usable responses components, expected one` };
+  }
+  const reasons = mappings.flatMap((mapping) => (mapping.ok ? [] : [mapping.reason]));
+  return { ok: false, reason: reasons.join("; ") };
+}
+
+function mapComponent(component: LegacyResponses): QuestionAnswersMapping {
   const answers = LETTERS.map((letter) => ({
     letter,
     libelle: normalizeTitle(component[`response${letter}`]),

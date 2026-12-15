@@ -109,6 +109,48 @@ describe("filterToc", () => {
     );
   });
 
+  it("matches an unqualified allow-list name in the public schema only", () => {
+    expect(filterToc("8274; 0 21786 TABLE DATA private box owner", ["box"])).toBe(
+      ";8274; 0 21786 TABLE DATA private box owner",
+    );
+    expect(filterToc("8274; 0 21786 TABLE DATA public box", ["box"])).toBe(
+      "8274; 0 21786 TABLE DATA public box",
+    );
+  });
+
+  it.each([
+    ["8324 ; 0 21958 TABLE DATA public order owner"],
+    ["8324"],
+    ["+8324; garbage"],
+    ["8324; 0 21958 TABLE  DATA public order owner"],
+    ["8324; 0 21958 MATERIALIZED VIEW DATA public orders_view owner"],
+    ["8324; 0 21958 TABLE DATA order"],
+    ["8324; 0 21958 TABLE DATA public"],
+  ])("fails closed on an odd line pg_restore would still read: %j", (line) => {
+    const result = filterTocDetailed(line, [...ALLOW_LIST, "order", "public.order"]);
+    expect(result.toc).toBe(`;${line}`);
+    expect(result.restored).toEqual([]);
+  });
+
+  it("reports lines that are not TOC entries", () => {
+    const result = filterTocDetailed("8324 ; 0 1 TABLE DATA public box owner\n; comment", ["box"]);
+    expect(result.rejected).toEqual(["8324 ; 0 1 TABLE DATA public box owner"]);
+    expect(result.toc).toBe(";8324 ; 0 1 TABLE DATA public box owner\n; comment");
+  });
+
+  it("keeps the data of box but not of box_components when only box is allowed", () => {
+    const toc = [
+      "8274; 0 21786 TABLE DATA public box owner",
+      "8279; 0 21807 TABLE DATA public box_components owner",
+      '8280; 0 21808 TABLE DATA public "box" owner',
+    ].join("\n");
+    expect(filterToc(toc, ["box"]).split("\n")).toEqual([
+      "8274; 0 21786 TABLE DATA public box owner",
+      ";8279; 0 21807 TABLE DATA public box_components owner",
+      '8280; 0 21808 TABLE DATA public "box" owner',
+    ]);
+  });
+
   it("does not confuse a table with a prefix of an allowed name", () => {
     expect(filterToc("1; 0 1 TABLE DATA public box_extra owner", ["box"])).toBe(
       ";1; 0 1 TABLE DATA public box_extra owner",

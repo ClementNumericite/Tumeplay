@@ -27,7 +27,8 @@ INSERT INTO contents (id, title, text, theme, published_at, external_link) VALUE
   (106, 'Thème brouillon', 'Texte', 14, now(), NULL),
   (107, 'Un vagin mesure combien ?', 'Copie métropole', 15, now(), NULL),
   (108, 'Un vagin, mesure combien ?', 'Entre 8 et 12 cm.', 10, now(), NULL),
-  (109, 'Autre zone', 'Texte', 16, now(), NULL);
+  (109, 'Autre zone', 'Texte', 16, now(), NULL),
+  (110, 'Texte très long', repeat('Un texte très long. ', 3000) || E'\n\n\n\n<p>Fin.</p>', 11, now(), NULL);
 
 INSERT INTO questions (id, text_question, text_answer, theme, published_at, related_content, kind) VALUES
   (200, 'Le clitoris sert-il au plaisir ?', 'Oui, c''est son rôle.', 10, now(), 100, NULL),
@@ -38,7 +39,8 @@ INSERT INTO questions (id, text_question, text_answer, theme, published_at, rela
   (205, 'Brouillon ?', 'Explication', 10, NULL, NULL, NULL),
   (206, 'Autre zone ?', 'Explication', 15, now(), NULL, NULL),
   (207, 'Sans réponses', 'Explication', 12, now(), NULL, NULL),
-  (208, 'On peut changer d''avis ?', 'Oui, à tout moment.', 12, now(), NULL, 'Trou');
+  (208, 'On peut changer d''avis ?', 'Oui, à tout moment.', 12, now(), NULL, 'Trou'),
+  (209, 'Deux composants ?', 'Un seul est utilisable.', 11, now(), 9999, NULL);
 
 INSERT INTO responses (id, "response_A", "response_B", "response_C", "response_A_neutral", "response_B_neutral", "response_C_neutral", right_answer) VALUES
   (500, 'Oui', 'Non', 'Je ne sais pas', false, false, true, 'A'),
@@ -48,7 +50,9 @@ INSERT INTO responses (id, "response_A", "response_B", "response_C", "response_A
   (504, '4-7 cm', '8-12 cm', '', false, false, false, 'B'),
   (505, 'Oui', 'Non', 'Je ne sais pas', false, false, true, 'A'),
   (506, 'Oui', 'Non', 'Je ne sais pas', false, false, true, 'A'),
-  (508, ' non ', 'OUI', NULL, false, false, NULL, 'A');
+  (508, ' non ', 'OUI', NULL, false, false, NULL, 'A'),
+  (509, 'Oui', 'Non', NULL, NULL, NULL, NULL, NULL),
+  (510, ' Oui ', 'non  ', '', false, false, false, 'b ');
 
 INSERT INTO questions_components (id, field, "order", component_type, component_id, question_id) VALUES
   (600, 'responses', 1, 'responses', 500, 200),
@@ -58,7 +62,10 @@ INSERT INTO questions_components (id, field, "order", component_type, component_
   (604, 'responses', 1, 'responses', 504, 204),
   (605, 'responses', 1, 'responses', 505, 205),
   (606, 'responses', 1, 'responses', 506, 206),
-  (608, 'responses', 1, 'responses', 508, 208);
+  (608, 'responses', 1, 'responses', 508, 208),
+  (609, 'responses', 2, 'responses', 500, 200),
+  (610, 'responses', 1, 'responses', 509, 209),
+  (611, 'responses', 2, 'responses', 510, 209);
 
 INSERT INTO produits (id, title, description) VALUES
   (300, 'Préservatifs', 'Taille standard'),
@@ -89,6 +96,7 @@ INSERT INTO box_components (id, field, "order", component_type, component_id, bo
   (800, 'products', 1, 'components_stocks_box_produits', 700, 40),
   (801, 'products', 2, 'components_stocks_box_produits', 701, 40),
   (802, 'products', 3, 'components_stocks_box_produits', 702, 40),
+  (803, 'products', 4, 'components_stocks_box_produits', 700, 40),
   (810, 'products', 1, 'components_stocks_box_produits', 710, 41),
   (811, 'products', 2, 'components_stocks_box_produits', 711, 41),
   (812, 'products', 3, 'components_stocks_box_produits', 712, 41),

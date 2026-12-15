@@ -1,0 +1,30 @@
+@layer components {
+  .tmp-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-width: var(--hit-min);
+    min-height: var(--hit-min);
+    margin-left: -10px;
+    padding: 0 10px;
+    border-radius: var(--r-s);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+
+  .tmp-back-link__icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .tmp-back-link__label {
+    font-size: var(--fs-body-s);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .tmp-back-link:hover .tmp-back-link__icon {
+    color: var(--c-magenta-text);
+  }
+}

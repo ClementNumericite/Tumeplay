@@ -129,7 +129,7 @@ async function filterTocCommand(args: string[]): Promise<number> {
   }
   process.stdout.write(result.toc.endsWith("\n") ? result.toc : `${result.toc}\n`);
   console.error(
-    `Kept data of ${result.restored.length} tables, excluded ${result.excluded.length} data entries`,
+    `Kept data of ${result.restored.length} tables, excluded ${result.excluded.length} data entries, skipped ${result.rejected.length} unrecognised lines`,
   );
   return 0;
 }

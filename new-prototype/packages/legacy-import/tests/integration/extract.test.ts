@@ -68,7 +68,9 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
   });
 
   it("keeps published contenus of kept themes as plain text", () => {
-    expect(snapshot.contenus.map((contenu) => contenu.legacyId)).toEqual([100, 101, 104, 105, 108]);
+    expect(snapshot.contenus.map((contenu) => contenu.legacyId)).toEqual([
+      100, 101, 104, 105, 108, 110,
+    ]);
     const [clitoris, regles] = snapshot.contenus;
     expect(clitoris).toMatchObject({
       titre: "Le clitoris",
@@ -86,6 +88,10 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
       "Urgences\nAppelle le 15",
     );
     expect(snapshot.contenus.find((contenu) => contenu.legacyId === 108)?.ordre).toBe(2);
+    const long = snapshot.contenus.find((contenu) => contenu.legacyId === 110);
+    expect(long?.ordre).toBe(0);
+    expect(long?.texte).toHaveLength("Un texte très long. ".length * 3000 - 1 + "\n\nFin.".length);
+    expect(long?.texte.endsWith("long.\n\nFin.")).toBe(true);
   });
 
   it("maps questions and skips unusable ones with a reason", () => {
@@ -101,6 +107,7 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
       [202, "choix", null],
       [204, "choix", null],
       [208, "oui_non", "non"],
+      [209, "oui_non", "non"],
     ]);
     const byId = new Map(snapshot.questions.map((question) => [question.legacyId, question]));
     expect(byId.get(200)).toMatchObject({
@@ -119,10 +126,11 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
     expect(byId.get(202)?.explication).toBe("Ça dépend.");
     expect(byId.get(204)).toMatchObject({ contenuLieLegacyId: 108, explication: "" });
     expect(byId.get(204)?.reponses).toHaveLength(2);
+    expect(byId.get(209)?.contenuLieLegacyId).toBeNull();
     expect(report.skipped).toEqual([
       { entity: "contenu", legacyId: 103, message: "empty text after normalisation" },
       { entity: "question", legacyId: 203, message: "no usable right_answer (null)" },
-      { entity: "question", legacyId: 207, message: "expected one responses component, found 0" },
+      { entity: "question", legacyId: 207, message: "no responses component" },
     ]);
     expect(report.warnings).toEqual(
       expect.arrayContaining([
@@ -139,6 +147,12 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
         },
         { entity: "question", legacyId: 204, message: "empty explanation" },
         { entity: "box", legacyId: 45, message: "no theme matches Box mystère" },
+        {
+          entity: "question",
+          legacyId: 209,
+          message: "1 unusable responses component(s) ignored",
+        },
+        { entity: "question", legacyId: 209, message: "related content 9999 not in the snapshot" },
       ]),
     );
   });
@@ -216,8 +230,8 @@ describe.skipIf(!available)("extractSnapshot on invented legacy rows", () => {
   it("reports counts and privacy-lint findings", () => {
     expect(report.counts).toEqual({
       themes: 4,
-      contenus: 5,
-      questions: 5,
+      contenus: 6,
+      questions: 6,
       produits: 5,
       boxes: 3,
       media: 8,

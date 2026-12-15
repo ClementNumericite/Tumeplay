@@ -108,7 +108,7 @@ describe.skipIf(!ready)("restoreBackup with an allow-list", () => {
     expect(report.tables).toEqual(
       expect.arrayContaining([
         { name: "themes", rows: 7 },
-        { name: "contents", rows: 10 },
+        { name: "contents", rows: 11 },
         { name: "box-dynamic", rows: 2 },
         { name: "upload_file_morph", rows: 10 },
       ]),
@@ -116,6 +116,7 @@ describe.skipIf(!ready)("restoreBackup with an allow-list", () => {
     expect(report.missingTables).toEqual(["AnswerTexts", "answer"]);
     expect(report.emptyTables).toEqual([]);
     expect(report.excludedTables).toEqual(["contact", "order", "users-permissions_user"]);
+    expect(report.rejectedTocLines).toEqual([]);
     const personal = await query<{ contact: string; order: string; users: string }>(
       target,
       `select (select count(*) from contact)::text as contact,

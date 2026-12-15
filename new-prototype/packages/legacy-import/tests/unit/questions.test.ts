@@ -185,8 +185,15 @@ describe("mapQuestionAnswers", () => {
   });
 
   it.each([
-    [[], "expected one responses component, found 0"],
-    [[responses({}), responses({})], "expected one responses component, found 2"],
+    [[], "no responses component"],
+    [
+      [responses({}), responses({ rightAnswer: "B" })],
+      "2 usable responses components, expected one",
+    ],
+    [
+      [responses({ rightAnswer: null }), responses({ rightAnswer: "D" })],
+      'no usable right_answer (null); no usable right_answer ("D")',
+    ],
     [[responses({ rightAnswer: null })], "no usable right_answer (null)"],
     [[responses({ rightAnswer: "D" })], 'no usable right_answer ("D")'],
     [[responses({ rightAnswer: "" })], 'no usable right_answer ("")'],
@@ -194,5 +201,41 @@ describe("mapQuestionAnswers", () => {
     [[responses({ responseB: null, responseC: null })], "fewer than two non-empty answers"],
   ])("skips unusable components (%#)", (components, reason) => {
     expect(mapQuestionAnswers(components)).toEqual({ ok: false, reason });
+  });
+
+  it("uses the only usable component when others are broken", () => {
+    const result = mapQuestionAnswers([
+      responses({ rightAnswer: null }),
+      responses({ rightAnswer: " b " }),
+    ]);
+    expect(result).toMatchObject({
+      ok: true,
+      type: "oui_non",
+      bonneReponse: "non",
+      warnings: ["1 unusable responses component(s) ignored"],
+    });
+  });
+
+  it("trims stray whitespace and accepts a lower-case right_answer", () => {
+    expect(
+      mapQuestionAnswers([
+        responses({
+          responseA: "  4 à 7\u00a0cm ",
+          responseB: "\t8-12  cm",
+          responseC: "  ",
+          neutralC: true,
+          rightAnswer: "a\n",
+        }),
+      ]),
+    ).toEqual({
+      ok: true,
+      type: "choix",
+      bonneReponse: null,
+      reponses: [
+        { libelle: "4 à 7 cm", correcte: true, neutre: false },
+        { libelle: "8-12 cm", correcte: false, neutre: false },
+      ],
+      warnings: [],
+    });
   });
 });

@@ -130,6 +130,55 @@ export function normalizeTitle(text: string | null | undefined): string {
 }
 
 const PLACEHOLDER = "\ue000";
+const HTML_TAG_PATTERN = new RegExp(
+  `</?(?:${[
+    "a",
+    "abbr",
+    "b",
+    "big",
+    "blockquote",
+    "br",
+    "center",
+    "cite",
+    "code",
+    "dd",
+    "del",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "font",
+    "h[1-6]",
+    "hr",
+    "i",
+    "img",
+    "ins",
+    "kbd",
+    "li",
+    "mark",
+    "ol",
+    "p",
+    "pre",
+    "q",
+    "s",
+    "small",
+    "span",
+    "strike",
+    "strong",
+    "sub",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "tr",
+    "u",
+    "ul",
+  ].join("|")})(?=[\\s/>])[^<>]*>`,
+  "gi",
+);
 const URL_PATTERN = /https?:\/\/[^\s<>()"'\ue000]+[^\s<>()"'.,;:!?\ue000]/g;
 
 function formatLink(label: string, url: string): string {
@@ -189,14 +238,15 @@ export function normalizeRichText(input: string | null | undefined): string {
     },
   );
   text = text.replace(/<br\s*\/?>/gi, "\n");
-  text = text.replace(/<\/(p|div|li|h[1-6]|tr|ul|ol)\s*>/gi, "\n");
+  text = text.replace(/<\/li\s*>[ \t]*\n?/gi, "\n");
+  text = text.replace(/<\/(p|div|h[1-6]|tr|ul|ol|blockquote)\s*>/gi, "\n");
   text = text.replace(/<(p|div)\b[^>]*>/gi, "\n");
   text = text.replace(/<li\b[^>]*>/gi, "• ");
-  text = text.replace(/<\/?[a-zA-Z][^<>]*>/g, "");
+  text = text.replace(HTML_TAG_PATTERN, "");
   text = decodeHtmlEntities(text);
 
   text = text.replace(
-    /!?\[([^\]\n]*)\]\(\s*<?([^()\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)/g,
+    /!?\[([^\]\n]*)\]\(\s*<?((?:[^()\s<>]|\([^()\s<>]*\))+)>?(?:\s+"[^"\n]*")?\s*\)/g,
     (_m, label: string, url: string) => protect(formatLink(stripEmphasis(label), url)),
   );
   text = text.replace(/<(https?:\/\/[^\s<>]+)>/g, (_m, url: string) => protect(url));

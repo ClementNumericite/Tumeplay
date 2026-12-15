@@ -1,0 +1,94 @@
+@layer components {
+  .tmp-checkbox {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .tmp-checkbox__row {
+    position: relative;
+  }
+
+  .tmp-checkbox__input {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .tmp-checkbox__label {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: var(--hit-min);
+    padding-block: 10px;
+    box-sizing: border-box;
+    font-size: var(--fs-body-s);
+    line-height: var(--lh-body-s);
+    color: var(--c-text);
+    cursor: pointer;
+  }
+
+  .tmp-checkbox__box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    margin-top: -1px;
+    border: var(--border-w-strong) solid var(--c-magenta-text);
+    border-radius: var(--r-s);
+    background: var(--c-control-bg);
+    color: var(--c-on-accent);
+  }
+
+  .tmp-checkbox__tick {
+    width: 18px;
+    height: 18px;
+    visibility: hidden;
+  }
+
+  .tmp-checkbox__input:checked + .tmp-checkbox__label .tmp-checkbox__box {
+    border-color: var(--c-magenta);
+    background: var(--c-magenta);
+  }
+
+  .tmp-checkbox__input:checked + .tmp-checkbox__label .tmp-checkbox__tick {
+    visibility: visible;
+  }
+
+  .tmp-checkbox__input:focus-visible + .tmp-checkbox__label .tmp-checkbox__box {
+    outline: var(--focus-w) solid var(--c-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  .tmp-checkbox__input:disabled + .tmp-checkbox__label {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .tmp-checkbox.is-invalid .tmp-checkbox__box {
+    border-color: var(--c-danger-text);
+  }
+
+  .tmp-checkbox__description {
+    padding-left: 36px;
+  }
+
+  @media (forced-colors: active) {
+    .tmp-checkbox__input {
+      opacity: 1;
+      position: static;
+    }
+
+    .tmp-checkbox__box {
+      display: none;
+    }
+  }
+}

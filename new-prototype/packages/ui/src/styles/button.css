@@ -1,0 +1,117 @@
+@layer components {
+  .tmp-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-height: var(--control-h-lg);
+    min-width: var(--hit-min);
+    padding: var(--space-2) var(--space-6);
+    border: var(--border-w-strong) solid transparent;
+    border-radius: var(--r-pill);
+    font-family: var(--ff-body);
+    font-size: var(--fs-body-l);
+    line-height: 1.25;
+    font-weight: var(--fw-bold);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--duration) ease,
+      color var(--duration) ease,
+      box-shadow var(--duration) ease;
+  }
+
+  .tmp-button:not(.tmp-button--block) {
+    align-self: center;
+  }
+
+  .tmp-button--md {
+    min-height: var(--control-h-md);
+    padding-inline: var(--space-5);
+    font-size: var(--fs-body);
+  }
+
+  .tmp-button--block {
+    display: flex;
+    width: 100%;
+    max-width: 360px;
+    margin-inline: auto;
+  }
+
+  .tmp-button--primary {
+    background: var(--c-magenta);
+    color: var(--c-on-accent);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .tmp-button--primary:hover,
+  .tmp-button--primary:active {
+    background: var(--c-magenta-hover);
+  }
+
+  .tmp-button--secondary {
+    background: transparent;
+    border-color: var(--c-magenta-text);
+    color: var(--c-text-strong);
+  }
+
+  .tmp-button--secondary:hover,
+  .tmp-button--secondary:active {
+    background: color-mix(in srgb, var(--c-magenta) 18%, transparent);
+  }
+
+  .tmp-button--ghost {
+    background: transparent;
+    color: var(--c-magenta-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .tmp-button--ghost:hover,
+  .tmp-button--ghost:active {
+    background: color-mix(in srgb, var(--c-magenta) 12%, transparent);
+  }
+
+  .tmp-button:disabled,
+  .tmp-button[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.4;
+    box-shadow: none;
+  }
+
+  .tmp-button.is-loading {
+    cursor: progress;
+    opacity: 1;
+  }
+
+  .tmp-button.is-loading .tmp-button__label,
+  .tmp-button.is-loading .tmp-button__icon {
+    visibility: hidden;
+  }
+
+  .tmp-button__spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .tmp-button__icon {
+    display: inline-flex;
+    font-size: 1.375em;
+  }
+
+  .tmp-button__label {
+    min-width: 0;
+  }
+
+  @media (forced-colors: active) {
+    .tmp-button {
+      border-color: ButtonText;
+    }
+  }
+}

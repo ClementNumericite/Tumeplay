@@ -63,6 +63,7 @@ describe("formatRestoreReport", () => {
       emptyTables: ["box"],
       missingTables: ["answer"],
       excludedTables: ["contact", "order"],
+      rejectedTocLines: [],
       errors: ["pg_restore: error: could not read from input file: end of file"],
       truncated: true,
     });

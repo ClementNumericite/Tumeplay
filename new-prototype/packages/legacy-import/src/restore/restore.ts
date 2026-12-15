@@ -19,6 +19,7 @@ export interface RestoreReport {
   emptyTables: string[];
   missingTables: string[];
   excludedTables: string[];
+  rejectedTocLines: string[];
   errors: string[];
   truncated: boolean;
 }
@@ -199,6 +200,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRep
     return {
       ...counts,
       excludedTables: [...new Set(filtered.excluded.map((entry) => entry.name))].sort(),
+      rejectedTocLines: filtered.rejected,
       errors: restore.code === 0 ? [] : errorLines(restore.stderr),
       truncated: isTruncationMessage(restore.stderr),
     };
@@ -219,6 +221,9 @@ export function formatRestoreReport(report: RestoreReport): string {
     lines.push(`Allow-listed tables missing from the archive: ${report.missingTables.join(", ")}`);
   }
   lines.push(`Tables restored without data: ${report.excludedTables.length}`);
+  if (report.rejectedTocLines.length > 0) {
+    lines.push(`Unrecognised TOC lines skipped: ${report.rejectedTocLines.length}`);
+  }
   if (report.truncated) {
     lines.push(
       "ERROR: the archive is truncated (unexpected end of file): some tables were not restored. Get a complete backup.",

@@ -1,0 +1,59 @@
+@layer components {
+  .tmp-stepper {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .tmp-stepper__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    color: var(--c-text-muted);
+  }
+
+  .tmp-stepper__name {
+    font-weight: var(--fw-bold);
+    color: var(--c-text);
+  }
+
+  .tmp-stepper__list {
+    display: flex;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tmp-stepper__step {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--c-dot);
+  }
+
+  .tmp-stepper__step.is-done,
+  .tmp-stepper__step.is-current {
+    background: var(--c-magenta);
+  }
+
+  .tmp-stepper__step.is-current {
+    height: 6px;
+    margin-top: -1px;
+  }
+
+  @media (forced-colors: active) {
+    .tmp-stepper__step {
+      border: 1px solid CanvasText;
+    }
+
+    .tmp-stepper__step.is-done,
+    .tmp-stepper__step.is-current {
+      background: Highlight;
+    }
+  }
+}

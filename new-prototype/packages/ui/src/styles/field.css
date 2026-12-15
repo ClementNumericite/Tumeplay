@@ -1,0 +1,102 @@
+@layer components {
+  .tmp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .tmp-field__label {
+    font-size: var(--fs-body);
+    line-height: 1.25;
+    font-weight: var(--fw-bold);
+    color: var(--c-magenta-text);
+  }
+
+  .tmp-field__required {
+    color: inherit;
+  }
+
+  .tmp-field__description {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    color: var(--c-text-muted);
+  }
+
+  .tmp-field__control {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--control-h-lg);
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-w) solid var(--c-border-input);
+    border-radius: var(--r-s);
+    background: var(--c-control-bg);
+    color: var(--c-control-text);
+    font-family: var(--ff-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    appearance: none;
+  }
+
+  .tmp-field__control:focus-visible {
+    border-color: var(--c-magenta);
+    box-shadow: inset 0 0 0 1px var(--c-magenta);
+  }
+
+  .tmp-field__control:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .tmp-field__control--textarea {
+    min-height: calc(var(--lh-body) * 5 + var(--space-4));
+    resize: vertical;
+  }
+
+  .tmp-field__select {
+    position: relative;
+    display: block;
+  }
+
+  .tmp-field__control--select {
+    padding-right: var(--space-10);
+    cursor: pointer;
+  }
+
+  .tmp-field__chevron {
+    position: absolute;
+    top: 50%;
+    right: var(--space-4);
+    width: 18px;
+    height: 18px;
+    color: var(--c-magenta);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .is-invalid > .tmp-field__control,
+  .is-invalid > .tmp-field__select > .tmp-field__control {
+    border-width: var(--border-w-strong);
+    border-color: var(--c-wrong);
+    background: var(--c-danger-bg);
+  }
+
+  .tmp-field__error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    font-weight: var(--fw-bold);
+    color: var(--c-danger-text);
+  }
+
+  .tmp-field__error-icon {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+  }
+}

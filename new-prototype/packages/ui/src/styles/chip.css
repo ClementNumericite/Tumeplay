@@ -1,0 +1,67 @@
+@layer components {
+  .tmp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    box-sizing: border-box;
+    min-height: 28px;
+    padding: 2px var(--space-3);
+    border: var(--border-w) solid transparent;
+    border-radius: var(--r-pill);
+    font-size: var(--fs-small);
+    line-height: var(--lh-small);
+    font-weight: var(--fw-bold);
+    white-space: nowrap;
+  }
+
+  .tmp-chip--neutral {
+    background: var(--c-surface-raised);
+    border-color: color-mix(in srgb, var(--c-text) 30%, transparent);
+    color: var(--c-text);
+  }
+
+  .tmp-chip--accent {
+    background: var(--c-magenta);
+    color: var(--c-on-accent);
+  }
+
+  .tmp-chip--info {
+    background: var(--c-info-bg);
+    color: var(--c-info-text);
+  }
+
+  .tmp-chip--success {
+    background: var(--c-success-bg);
+    color: var(--c-success-text);
+  }
+
+  .tmp-chip--warning {
+    background: var(--c-warning-bg);
+    color: var(--c-warning-text);
+  }
+
+  .tmp-chip--danger {
+    background: var(--c-danger-bg);
+    color: var(--c-danger-strong);
+  }
+
+  .tmp-chip--toggle {
+    position: relative;
+    min-height: 36px;
+    padding-inline: var(--space-4);
+    font-size: var(--fs-body-s);
+    cursor: pointer;
+  }
+
+  .tmp-chip--toggle::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  .tmp-chip.is-selected {
+    border-color: var(--c-magenta);
+    background: var(--c-magenta);
+    color: var(--c-on-accent);
+  }
+}

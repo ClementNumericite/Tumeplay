@@ -1,0 +1,113 @@
+@layer components {
+  .tmp-modal {
+    box-sizing: border-box;
+    width: min(100vw - 16px, var(--dialog-max));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--r-m);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .tmp-modal--light {
+    background: var(--c-surface);
+    color: var(--c-text);
+  }
+
+  .tmp-modal--dark {
+    background: var(--c-surface-raised);
+    color: var(--c-text);
+  }
+
+  .tmp-modal::backdrop {
+    background: var(--c-veil, rgba(0, 0, 0, 0.6));
+  }
+
+  .tmp-modal[open] {
+    animation: tmp-modal-in 180ms ease-out;
+  }
+
+  .tmp-modal__sheet {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+  }
+
+  .tmp-modal__header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) 0 var(--space-5);
+  }
+
+  .tmp-modal__title {
+    flex: 1;
+    margin: 0;
+    padding-top: var(--space-4);
+    font-family: var(--ff-display);
+    font-size: var(--fs-display-m);
+    line-height: var(--lh-display-m);
+    font-weight: 400;
+    color: var(--c-text-strong);
+    text-wrap: balance;
+  }
+
+  [data-theme="pro"] .tmp-modal__title {
+    font-family: var(--ff-body);
+    font-weight: var(--fw-bold);
+  }
+
+  .tmp-modal__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--hit-min);
+    height: var(--hit-min);
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .tmp-modal__close-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .tmp-modal__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-3) var(--space-5) var(--space-5);
+  }
+
+  .tmp-modal__description {
+    margin: 0;
+  }
+
+  .tmp-modal__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    border-top: var(--border-w) solid color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  @keyframes tmp-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}

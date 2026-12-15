@@ -58,24 +58,20 @@ function aggregateItems(items: readonly LegacyBoxItem[]): LegacyBoxItem[] {
 export function mergeBoxItems(
   versions: readonly { langue: Langue | null; items: readonly LegacyBoxItem[] }[],
 ): SnapshotBox["contenu"] {
-  const pairs = new Map<string, { item: LegacyBoxItem; langues: Set<Langue | null> }>();
-  for (const version of versions) {
+  const pairs = new Map<string, { item: LegacyBoxItem; versions: Set<number> }>();
+  versions.forEach((version, index) => {
     for (const item of aggregateItems(version.items)) {
       const key = `${item.produitLegacyId}:${item.quantite}`;
-      const entry = pairs.get(key) ?? { item, langues: new Set<Langue | null>() };
-      entry.langues.add(version.langue);
+      const entry = pairs.get(key) ?? { item, versions: new Set<number>() };
+      entry.versions.add(index);
       pairs.set(key, entry);
     }
-  }
-  const allLangues = new Set(versions.map((version) => version.langue));
-  return [...pairs.values()].map(({ item, langues }) => {
-    const onlyLangue = langues.size === 1 ? [...langues][0] : null;
-    const everywhere = langues.size === allLangues.size;
-    return {
-      produitLegacyId: item.produitLegacyId,
-      quantite: item.quantite,
-      langue: everywhere || onlyLangue === undefined ? null : onlyLangue,
-    };
+  });
+  return [...pairs.values()].map(({ item, versions: present }) => {
+    const langues = new Set([...present].map((index) => versions[index]?.langue ?? null));
+    const [only] = langues;
+    const langue = present.size === versions.length || langues.size > 1 ? null : (only ?? null);
+    return { produitLegacyId: item.produitLegacyId, quantite: item.quantite, langue };
   });
 }
 

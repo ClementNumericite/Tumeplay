@@ -1,0 +1,43 @@
+@layer components {
+  .tmp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+  }
+
+  .tmp-empty__icon {
+    display: inline-flex;
+    font-size: 48px;
+    color: var(--c-magenta-text);
+  }
+
+  .tmp-empty__title {
+    margin: 0;
+    font-family: var(--ff-display);
+    font-size: var(--fs-display-m);
+    line-height: var(--lh-display-m);
+    font-weight: 400;
+    color: var(--c-text-strong);
+  }
+
+  [data-theme="pro"] .tmp-empty__title {
+    font-family: var(--ff-body);
+    font-weight: var(--fw-bold);
+  }
+
+  .tmp-empty__text {
+    max-width: 36ch;
+    color: var(--c-text-muted);
+  }
+
+  .tmp-empty__text > :where(p) {
+    margin: 0;
+  }
+
+  .tmp-empty__action {
+    margin-top: var(--space-2);
+  }
+}

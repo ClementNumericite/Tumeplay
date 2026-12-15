@@ -1,0 +1,65 @@
+@layer components {
+  .tmp-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    padding: var(--space-3) var(--space-4);
+    border-left: 4px solid currentColor;
+    border-radius: var(--r-m);
+    font-size: var(--fs-body-s);
+    line-height: var(--lh-body-s);
+  }
+
+  .tmp-alert--info {
+    background: var(--c-info-bg);
+    color: var(--c-info-text);
+    border-left-color: var(--c-magenta);
+  }
+
+  .tmp-alert--success {
+    background: var(--c-success-bg);
+    color: var(--c-success-text);
+  }
+
+  .tmp-alert--warning {
+    background: var(--c-warning-bg);
+    color: var(--c-warning-text);
+  }
+
+  .tmp-alert--danger {
+    background: var(--c-danger-bg);
+    color: var(--c-danger-strong);
+  }
+
+  .tmp-alert__icon {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+  }
+
+  .tmp-alert__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .tmp-alert__title {
+    margin: 0;
+    font-weight: var(--fw-bold);
+  }
+
+  .tmp-alert__text > :where(p) {
+    margin: 0;
+  }
+
+  .tmp-alert__action {
+    margin-top: var(--space-1);
+  }
+
+  .tmp-alert :focus-visible {
+    outline-color: currentColor;
+  }
+}

@@ -66,6 +66,19 @@ describe("mergeBoxItems", () => {
     ]);
   });
 
+  it("gives a pair the language of the versions holding it when a language is repeated", () => {
+    expect(
+      mergeBoxItems([
+        { langue: "fr", items: [{ produitLegacyId: 1, quantite: 1 }] },
+        { langue: "fr", items: [{ produitLegacyId: 2, quantite: 1 }] },
+        { langue: "nenge", items: [{ produitLegacyId: 1, quantite: 1 }] },
+      ]),
+    ).toEqual([
+      { produitLegacyId: 1, quantite: 1, langue: null },
+      { produitLegacyId: 2, quantite: 1, langue: "fr" },
+    ]);
+  });
+
   it("keeps both rows when a product has different quantities per version", () => {
     expect(
       mergeBoxItems([

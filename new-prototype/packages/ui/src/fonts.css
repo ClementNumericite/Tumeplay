@@ -1,0 +1,31 @@
+@font-face {
+  font-family: "Carter One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/carter-one-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/chivo-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Chivo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/chivo-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Abel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/abel-400.woff2") format("woff2");
+}

@@ -1,0 +1,66 @@
+/*
+ * Tailwind 4 theme mapped onto the tokens of tokens.css: utilities follow the active theme scope
+ * (`data-theme="pro"`, `data-surface="light"`). Import after "tailwindcss" and with styles.css.
+ */
+@theme inline {
+  --color-magenta: var(--c-magenta);
+  --color-magenta-hover: var(--c-magenta-hover);
+  --color-magenta-text: var(--c-magenta-text);
+  --color-magenta-soft: var(--c-magenta-soft);
+  --color-orange: var(--c-orange);
+  --color-orange-text: var(--c-orange-text);
+  --color-bg: var(--c-bg);
+  --color-header: var(--c-header-bg);
+  --color-header-rule: var(--c-header-rule);
+  --color-surface: var(--c-surface);
+  --color-surface-raised: var(--c-surface-raised);
+  --color-surface-subtle: var(--c-surface-subtle);
+  --color-text: var(--c-text);
+  --color-text-strong: var(--c-text-strong);
+  --color-text-muted: var(--c-text-muted);
+  --color-text-on-surface: var(--c-text-on-surface);
+  --color-title-on-surface: var(--c-title-on-surface);
+  --color-link-on-surface: var(--c-link-on-surface);
+  --color-on-accent: var(--c-on-accent);
+  --color-border-input: var(--c-border-input);
+  --color-dot: var(--c-dot);
+  --color-dot-active: var(--c-dot-active);
+  --color-right: var(--c-right);
+  --color-wrong: var(--c-wrong);
+  --color-danger-text: var(--c-danger-text);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-focus: var(--c-focus);
+
+  --font-display: var(--ff-display);
+  --font-body: var(--ff-body);
+  --font-card: var(--ff-card);
+
+  --text-display-xl: var(--fs-display-xl);
+  --text-display-xl--line-height: var(--lh-display-xl);
+  --text-display-l: var(--fs-display-l);
+  --text-display-l--line-height: var(--lh-display-l);
+  --text-display-m: var(--fs-display-m);
+  --text-display-m--line-height: var(--lh-display-m);
+  --text-card-title: var(--fs-card-title);
+  --text-card-title--line-height: var(--lh-card-title);
+  --text-card-title-s: var(--fs-card-title-s);
+  --text-card-title-s--line-height: var(--lh-card-title-s);
+  --text-body-l: var(--fs-body-l);
+  --text-body-l--line-height: var(--lh-body-l);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-body-s: var(--fs-body-s);
+  --text-body-s--line-height: var(--lh-body-s);
+  --text-small: var(--fs-small);
+  --text-small--line-height: var(--lh-small);
+
+  --radius-s: var(--r-s);
+  --radius-m: var(--r-m);
+  --radius-pill: var(--r-pill);
+
+  --spacing-gutter: var(--gutter);
+  --spacing-header: var(--header-h);
+  --spacing-hit: var(--hit-min);
+  --container-col: var(--col-max);
+  --container-page: var(--page-max);
+}
