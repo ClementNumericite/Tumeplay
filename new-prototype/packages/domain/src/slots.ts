@@ -1,5 +1,6 @@
 import {
   addDays,
+  formatDateShort,
   isoWeekday,
   type IsoWeekday,
   JOURS_SEMAINE,
@@ -26,8 +27,16 @@ export function isValidTime(hhmm: string): boolean {
   return /^(?:0[89]|1\d|2[0-3]):[0-5][05]$/.test(hhmm);
 }
 
+function isIsoWeekday(jour: unknown): jour is IsoWeekday {
+  return Number.isInteger(jour) && (jour as number) >= 1 && (jour as number) <= 7;
+}
+
+function overlaps(a: WeeklySlot, b: WeeklySlot): boolean {
+  return a.jour === b.jour && a.debut < b.fin && b.debut < a.fin;
+}
+
 function slotError({ jour, debut, fin, capacite }: WeeklySlot): string | null {
-  if (!Object.hasOwn(JOURS_SEMAINE, jour)) {
+  if (!isIsoWeekday(jour)) {
     return "Choisissez un jour de la semaine pour chaque créneau.";
   }
   const libelle = `Créneau du ${JOURS_SEMAINE[jour]}`;
@@ -50,14 +59,30 @@ export function validateWeeklySlots(slots: WeeklySlot[]): string | null {
   for (const [index, slot] of slots.entries()) {
     const error = slotError(slot);
     if (error) return error;
-    const overlapped = slots
-      .slice(0, index)
-      .find(
-        (earlier) =>
-          earlier.jour === slot.jour && earlier.debut < slot.fin && slot.debut < earlier.fin,
-      );
+    const overlapped = slots.slice(0, index).find((earlier) => overlaps(earlier, slot));
     if (overlapped) {
       return `Deux créneaux du ${JOURS_SEMAINE[slot.jour]} se chevauchent (${overlapped.debut} – ${overlapped.fin} et ${slot.debut} – ${slot.fin}).`;
+    }
+  }
+  return null;
+}
+
+function isLocalDate(date: string): boolean {
+  try {
+    localDateTime(date, "00:00");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function validateClosures(fermetures: Closure[]): string | null {
+  for (const { du, au } of fermetures) {
+    if (!isLocalDate(du) || !isLocalDate(au)) {
+      return "Indiquez une date de début et une date de fin valides pour chaque fermeture.";
+    }
+    if (au < du) {
+      return `Fermeture du ${formatDateShort(localDateTime(du, "00:00"))} : la date de fin doit être le même jour ou après la date de début.`;
     }
   }
   return null;
@@ -71,9 +96,16 @@ export function upcomingSlots(input: {
   delaiMinHeures: number;
 }): SlotOccurrence[] {
   const { creneaux, fermetures, now, horizonJours, delaiMinHeures } = input;
-  const earliestStart = now.getTime() + delaiMinHeures * HOUR_MS;
+  // A slot that has already started is never offered, whatever the notice setting says.
+  const earliestStart = now.getTime() + Math.max(0, delaiMinHeures) * HOUR_MS;
+  if (Number.isNaN(earliestStart) || !Number.isFinite(horizonJours)) return [];
   // A row edited outside the validated form must not break the public listing: it is skipped.
-  const weeklySlots = creneaux.filter((slot) => slotError(slot) === null);
+  const weeklySlots: WeeklySlot[] = [];
+  for (const slot of creneaux) {
+    if (slotError(slot) === null && !weeklySlots.some((kept) => overlaps(kept, slot))) {
+      weeklySlots.push(slot);
+    }
+  }
   const occurrences: SlotOccurrence[] = [];
   for (let daysAhead = 0; daysAhead <= horizonJours; daysAhead++) {
     const date = localDate(addDays(now, daysAhead));

@@ -33,6 +33,7 @@ const OFFSET_MS = SERVICE_UTC_OFFSET_MINUTES * 60_000;
 
 // Cayenne has a fixed offset and no DST, so the UTC getters of the shifted date read its wall clock.
 function wallClock(d: Date): Date {
+  if (Number.isNaN(d.getTime())) throw new RangeError("Invalid date");
   return new Date(d.getTime() + OFFSET_MS);
 }
 

@@ -19,6 +19,7 @@ export function generateOrderCode(random: (max: number) => number): string {
 }
 
 export function normalizeOrderCode(input: string): string | null {
-  const suffix = PATTERN.exec(input.replace(/[\s-]/g, ""))?.[1];
+  // Phone keyboards may turn the hyphen into a dash or a non-breaking hyphen.
+  const suffix = PATTERN.exec(input.replace(/[\s\p{Pd}]/gu, ""))?.[1];
   return suffix === undefined ? null : `${PREFIX}-${suffix.toUpperCase()}`;
 }

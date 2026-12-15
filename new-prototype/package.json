@@ -21,7 +21,7 @@
     "lefthook": "2.3.3",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "tsx": "^4.23.16",
+    "tsx": "catalog:",
     "turbo": "2.11.14",
     "typescript": "catalog:",
     "vitest": "catalog:"
