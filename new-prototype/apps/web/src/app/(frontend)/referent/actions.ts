@@ -4,12 +4,12 @@ import { normalizeOrderCode } from "@repo/domain";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { EtatAction } from "@/components/referent/etat";
+import type { EtatRemise } from "@/components/referent/HandOverForm";
 import { clientIp } from "@/server/rate-limit";
 import {
   CANAUX_ALERTE,
   cancelByReferent,
   changePassword,
-  DUREES_ECHANGE,
   getOrder,
   handOver,
   logCallback,
@@ -17,8 +17,6 @@ import {
   loginReferent,
   logoutReferent,
   markNoShow,
-  ORIENTATIONS,
-  ORIGINES_ORIENTATION,
   requestPasswordReset,
   requireReferent,
   reschedule,
@@ -26,16 +24,7 @@ import {
   saveProfile,
   saveSlots,
   saveStock,
-  SUJETS_ABORDES,
-  TYPES_REMISE,
 } from "@/server/referent";
-
-const text = (max: number) =>
-  z
-    .string()
-    .max(max)
-    .catch("")
-    .transform((value) => value.trim());
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -137,59 +126,40 @@ export async function searchOrderAction(
   redirect(orderPath(code));
 }
 
-const remiseSchema = z.object({
-  type: z.enum(TYPES_REMISE, { error: "Indiquez ce qui a été remis." }),
-  boxRemiseId: z.coerce.number().int().positive().nullable().catch(null),
-  origineOrientation: z.enum(ORIGINES_ORIENTATION, {
-    error: "Indiquez l'origine de l'orientation.",
-  }),
-  sujetsAbordes: z.array(z.enum(SUJETS_ABORDES)).max(SUJETS_ABORDES.length).catch([]),
-  orientations: z.array(z.enum(ORIENTATIONS)).max(ORIENTATIONS.length).catch([]),
-  dureeEchange: z.enum(DUREES_ECHANGE, { error: "Indiquez la durée de l'échange." }),
-  note: text(2000),
-});
-
-const CHAMP_REMISE: Record<string, string> = {
-  type: "type",
-  origineOrientation: "origineOrientation",
-  dureeEchange: "dureeEchange",
-};
-
 export async function handOverAction(
-  previous: EtatAction,
+  previous: EtatRemise,
   formData: FormData,
-): Promise<EtatAction> {
+): Promise<EtatRemise> {
   const referent = await requireReferent();
   const code = codeOf(formData);
-  const parsed = remiseSchema.safeParse({
-    type: field(formData, "type"),
-    boxRemiseId: field(formData, "boxRemiseId") || null,
-    origineOrientation: field(formData, "origineOrientation"),
-    sujetsAbordes: formData.getAll("sujetsAbordes"),
-    orientations: formData.getAll("orientations"),
-    dureeEchange: field(formData, "dureeEchange"),
-    note: field(formData, "note"),
-  });
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const champ = String(issue?.path[0] ?? "");
-    return erreur(previous, issue?.message ?? "Vérifiez le formulaire.", CHAMP_REMISE[champ]);
-  }
+  const type = field(formData, "type");
+  const boxRemiseId = Number(field(formData, "boxRemiseId"));
   const produitsRemis: { produitId: number; quantite: number }[] = [];
-  if (parsed.data.type === "kit_partiel") {
-    for (const value of formData.getAll("produits")) {
+  if (type === "kit_partiel") {
+    for (const value of formData.getAll("produits").slice(0, 100)) {
       const produitId = Number(value);
       const quantite = Number(field(formData, `quantite-${produitId}`) || "1");
       if (Number.isInteger(produitId) && produitId > 0) produitsRemis.push({ produitId, quantite });
     }
   }
+  const strings = (name: string) =>
+    formData
+      .getAll(name)
+      .slice(0, 20)
+      .filter((value): value is string => typeof value === "string");
   const result = await handOver(referent.id, code, {
-    ...parsed.data,
+    type,
+    boxRemiseId: Number.isSafeInteger(boxRemiseId) && boxRemiseId > 0 ? boxRemiseId : null,
     produitsRemis,
-    note: parsed.data.note || null,
+    origineOrientation: field(formData, "origineOrientation"),
+    sujetsAbordes: strings("sujetsAbordes"),
+    orientations: strings("orientations"),
+    dureeEchange: field(formData, "dureeEchange"),
+    note: field(formData, "note").slice(0, 2000),
   });
   if (!result.ok) {
-    return erreur(previous, result.message, "champ" in result ? result.champ : undefined);
+    const etat = erreur(previous, result.message, "champ" in result ? result.champ : undefined);
+    return "erreurs" in result ? { ...etat, erreurs: result.erreurs } : etat;
   }
   redirect(orderPath(code, result.stockInsuffisant.length > 0 ? "remise-stock" : "remise"));
 }

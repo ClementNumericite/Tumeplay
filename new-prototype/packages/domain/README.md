@@ -27,6 +27,10 @@ import { normalizePhone, upcomingSlots } from "@repo/domain";
 
 User-facing messages are French ("tu" for young people, "vous" for référents).
 
+Date convention: `formatDateLong` and `formatSlot` return lowercase text for use inside a sentence
+("prochain créneau : mercredi 16 décembre…"); wrap them in `capitalizeFirst` where a date starts a line
+or a label. `formatClock("17:00")` gives "17 h 00". SMS bodies keep their own unaccented wording.
+
 ## Tests
 
 From the repository root:

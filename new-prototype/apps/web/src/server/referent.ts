@@ -19,15 +19,7 @@ import {
 } from "@repo/domain";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import {
-  APIError,
-  AuthenticationError,
-  createLocalReq,
-  generatePayloadCookie,
-  LockedAuth,
-  logoutOperation,
-  ValidationError,
-} from "payload";
+import { createLocalReq, generatePayloadCookie, logoutOperation } from "payload";
 import { cache } from "react";
 import { resetPasswordUrl } from "@/collections/Referents";
 import {
@@ -41,6 +33,7 @@ import {
   TYPES_REMISE,
 } from "@/components/referent/options";
 import { env } from "@/env";
+import { containsContactDetails } from "@/lib/texte-libre";
 import { MIN_PASSWORD_LENGTH } from "@/hooks/password-policy";
 import type { Box, Commande, Commune, Produit, Quartier, Referent } from "@/payload-types";
 import { occurrencesOf } from "./commandes/catalogue";
@@ -48,7 +41,7 @@ import { countOccupiedPlaces, lockSlot, transitionOrder } from "./commandes/etat
 import { query, sql, type Tx, withTransaction } from "./db";
 import { logEvent } from "./evenements";
 import { loadParametres } from "./parametres";
-import { getPayload } from "./payload";
+import { getPayload, payloadErrorName } from "./payload";
 import { clientIp, consume, limitKey } from "./rate-limit";
 import { creneauSms, sendEmail, sendSms } from "./notifications";
 import { type CookieJar, getSessionById } from "./session";
@@ -169,8 +162,9 @@ export async function authenticateReferent(
     await logEvent("referent_connexion", { referent: user.id });
     return { ok: true, referentId: user.id, token: result.token };
   } catch (error) {
-    if (error instanceof LockedAuth) return fail("trop_de_tentatives", MESSAGES.tropDeTentatives);
-    if (error instanceof AuthenticationError || error instanceof APIError) {
+    const name = payloadErrorName(error);
+    if (name === "LockedAuth") return fail("trop_de_tentatives", MESSAGES.tropDeTentatives);
+    if (name !== null) {
       await recordFailure(echecs);
       return fail("identifiants_invalides", MESSAGES.identifiants);
     }
@@ -342,10 +336,11 @@ export async function resetReferentPassword(
     });
     return { ok: true };
   } catch (error) {
-    if (error instanceof ValidationError) {
+    const name = payloadErrorName(error);
+    if (name === "ValidationError") {
       return fail("mot_de_passe_invalide", MESSAGES.motDePasseCourt);
     }
-    if (error instanceof APIError) return fail("lien_invalide", MESSAGES.lienInvalide);
+    if (name !== null) return fail("lien_invalide", MESSAGES.lienInvalide);
     throw error;
   }
 }
@@ -562,7 +557,13 @@ async function findOwnOrderDoc(referentId: number, code: string): Promise<Comman
   const payload = await getPayload();
   const { docs } = await payload.find({
     collection: "commandes",
-    where: { and: [{ code: { equals: normalized } }, { referent: { equals: referentId } }] },
+    where: {
+      and: [
+        { code: { equals: normalized } },
+        { referent: { equals: referentId } },
+        { statut: { not_equals: "a_confirmer" } },
+      ],
+    },
     depth: 2,
     limit: 1,
   });
@@ -579,7 +580,10 @@ function availableActions(statut: StatutCommande, debut: Date, now: Date): Actio
   };
 }
 
-/** One of the référent's own orders, or null (unknown code or another référent's order). */
+/**
+ * One of the référent's own orders, or null (unknown code, another référent's order, or an order
+ * still awaiting its SMS confirmation: its first name and number are not verified yet).
+ */
 export async function getOrder(
   referentId: number,
   code: string,
@@ -702,14 +706,15 @@ type OwnOrderRow = {
   consentement_sms: boolean | null;
 };
 
-/** Locks the order row when it belongs to the référent; another référent's code reads as unknown. */
+/** Locks the référent's own confirmed-or-later order; anything else reads as unknown. */
 async function lockOwnOrder(tx: Tx, referentId: number, code: string): Promise<OwnOrderRow | null> {
   const normalized = normalizeOrderCode(code);
   if (!normalized) return null;
   const [row] = await query<OwnOrderRow>(
     sql`select id, code, statut::text as statut, creneau_debut, creneau_fin, telephone,
                consentement_sms
-          from commandes where code = ${normalized} and referent_id = ${referentId}
+          from commandes
+         where code = ${normalized} and referent_id = ${referentId} and statut <> 'a_confirmer'
          for update`,
     tx,
   );
@@ -727,41 +732,139 @@ export type RemiseInput = {
   note?: string | null;
 };
 
-export type RemiseChamp = "type" | "boxRemise" | "produitsRemis" | "orientations" | "note";
-
-type HandOverFailure = Failure<"introuvable" | "transition_interdite" | "remise_invalide"> & {
-  champ?: RemiseChamp;
+/** The hand-over form as posted: any choice may be missing or outside its list. */
+export type RemiseSaisie = {
+  type: string;
+  boxRemiseId?: number | null;
+  produitsRemis?: { produitId: number; quantite: number }[];
+  origineOrientation: string;
+  sujetsAbordes: readonly string[];
+  orientations: readonly string[];
+  dureeEchange: string;
+  note?: string | null;
 };
+
+/** In the order of the form, so the first one is the first to correct. */
+export const CHAMPS_REMISE = [
+  "type",
+  "boxRemise",
+  "produitsRemis",
+  "origineOrientation",
+  "orientations",
+  "dureeEchange",
+  "note",
+] as const;
+
+export type RemiseChamp = (typeof CHAMPS_REMISE)[number];
+
+export type ErreursRemise = Partial<Record<RemiseChamp, string>>;
+
+type HandOverFailure =
+  | Failure<"introuvable" | "transition_interdite">
+  | (Failure<"remise_invalide"> & { champ: RemiseChamp; erreurs: ErreursRemise });
 
 export type HandOverResult = { ok: true; stockInsuffisant: string[] } | HandOverFailure;
 
-const PERSONAL_DATA_PATTERNS = [/(?:\d[\s.-]?){8,}/, /[^\s@]+@[^\s@]+\.[^\s@]+/];
-
-function invalidRemise(champ: RemiseChamp, message: string): HandOverFailure {
-  return { ...fail("remise_invalide", message), champ };
+function includes<T extends string>(list: readonly T[], value: string): value is T {
+  return (list as readonly string[]).includes(value);
 }
 
+/** Every field error of the form at once; `champ` is the first field to correct. */
+function invalidRemise(erreurs: ErreursRemise): HandOverFailure {
+  const champs = CHAMPS_REMISE.filter((champ) => erreurs[champ]);
+  const champ = champs[0] ?? "type";
+  const message =
+    champs.length === 1
+      ? (erreurs[champ] ?? "")
+      : `${champs.length} champs sont à corriger : ils sont signalés dans le formulaire.`;
+  return { ...fail("remise_invalide", message), champ, erreurs };
+}
+
+/** Checks that need no database; the products and the other box are checked with the order. */
+function checkRemise(saisie: RemiseSaisie): { input: RemiseInput | null; erreurs: ErreursRemise } {
+  const erreurs: ErreursRemise = {};
+  const type = includes(TYPES_REMISE, saisie.type) ? saisie.type : null;
+  if (!type) erreurs.type = "Indiquez ce qui a été remis.";
+  if (type === "autre_box" && !saisie.boxRemiseId) {
+    erreurs.boxRemise = "Choisissez la box que vous avez remise.";
+  }
+  const lignes = saisie.produitsRemis ?? [];
+  if (type === "kit_partiel") {
+    const ids = lignes.map((ligne) => ligne.produitId);
+    if (lignes.length === 0) {
+      erreurs.produitsRemis = "Indiquez au moins un article remis.";
+    } else if (new Set(ids).size !== ids.length) {
+      erreurs.produitsRemis = "Chaque article ne doit apparaître qu'une fois.";
+    } else if (
+      lignes.some(
+        (ligne) => !Number.isInteger(ligne.quantite) || ligne.quantite < 1 || ligne.quantite > 20,
+      )
+    ) {
+      erreurs.produitsRemis = "Indiquez une quantité entre 1 et 20 pour chaque article.";
+    }
+  }
+  const origine = includes(ORIGINES_ORIENTATION, saisie.origineOrientation)
+    ? saisie.origineOrientation
+    : null;
+  if (!origine) erreurs.origineOrientation = "Indiquez l'origine de l'orientation.";
+  const orientations = saisie.orientations.filter((value) => includes(ORIENTATIONS, value));
+  if (orientations.length === 0) {
+    erreurs.orientations = "Indiquez l'orientation proposée (ou « Aucune »).";
+  } else if (orientations.includes("aucune") && orientations.length > 1) {
+    erreurs.orientations = "« Aucune » ne peut pas être cochée avec une autre orientation.";
+  }
+  const duree = includes(DUREES_ECHANGE, saisie.dureeEchange) ? saisie.dureeEchange : null;
+  if (!duree) erreurs.dureeEchange = "Indiquez la durée de l'échange.";
+  const note = saisie.note?.trim() || null;
+  if (note && note.length > NOTE_MAX_LENGTH) {
+    erreurs.note = `La note ne doit pas dépasser ${NOTE_MAX_LENGTH} caractères.`;
+  } else if (note && containsContactDetails(note)) {
+    erreurs.note = "La note ne doit contenir ni numéro de téléphone ni adresse e-mail.";
+  }
+  if (!type || !origine || !duree || Object.keys(erreurs).length > 0)
+    return { input: null, erreurs };
+  return {
+    input: {
+      type,
+      boxRemiseId: saisie.boxRemiseId ?? null,
+      produitsRemis: lignes,
+      origineOrientation: origine,
+      sujetsAbordes: [
+        ...new Set(saisie.sujetsAbordes.filter((value) => includes(SUJETS_ABORDES, value))),
+      ],
+      orientations: [...new Set(orientations)],
+      dureeEchange: duree,
+      note,
+    },
+    erreurs,
+  };
+}
+
+type LignesRemises =
+  | { ok: true; lignes: { produitId: number; quantite: number }[] }
+  | { ok: false; champ: "boxRemise" | "produitsRemis"; message: string };
+
 async function remisedLines(
-  input: RemiseInput,
+  saisie: RemiseSaisie,
   commande: Commande,
   tx: Tx,
-): Promise<{ ok: true; lignes: { produitId: number; quantite: number }[] } | HandOverFailure> {
+): Promise<LignesRemises> {
   const payload = await getPayload();
-  if (input.type === "box_commandee") {
+  if (saisie.type === "box_commandee") {
     return { ok: true, lignes: orderedLines(commande, commande.box as Box) };
   }
-  if (input.type === "autre_box") {
-    const box = input.boxRemiseId
+  if (saisie.type === "autre_box") {
+    const box = saisie.boxRemiseId
       ? await payload.findByID({
           collection: "boxes",
-          id: input.boxRemiseId,
+          id: saisie.boxRemiseId,
           depth: 0,
           disableErrors: true,
           req: tx.req,
         })
       : null;
     if (!box || box.actif === false) {
-      return invalidRemise("boxRemise", "Choisissez la box que vous avez remise.");
+      return { ok: false, champ: "boxRemise", message: "Choisissez la box que vous avez remise." };
     }
     const langues = box.languesLivret ?? [];
     const langue =
@@ -770,61 +873,34 @@ async function remisedLines(
         : (langues[0] ?? null);
     return { ok: true, lignes: boxLinesFor(boxLines(box), langue) };
   }
-  const lignes = input.produitsRemis ?? [];
-  if (lignes.length === 0) {
-    return invalidRemise("produitsRemis", "Indiquez au moins un article remis.");
-  }
+  const lignes = saisie.produitsRemis ?? [];
   const ids = lignes.map((ligne) => ligne.produitId);
-  if (new Set(ids).size !== ids.length) {
-    return invalidRemise("produitsRemis", "Chaque article ne doit apparaître qu'une fois.");
-  }
-  if (
-    lignes.some(
-      (ligne) => !Number.isInteger(ligne.quantite) || ligne.quantite < 1 || ligne.quantite > 20,
-    )
-  ) {
-    return invalidRemise(
-      "produitsRemis",
-      "Indiquez une quantité entre 1 et 20 pour chaque article.",
-    );
-  }
   const { totalDocs } = await payload.count({
     collection: "produits",
     where: { and: [{ id: { in: ids } }, { actif: { not_equals: false } }] },
     req: tx.req,
   });
   if (totalDocs !== ids.length) {
-    return invalidRemise("produitsRemis", "Un des articles choisis n'est plus disponible.");
+    return {
+      ok: false,
+      champ: "produitsRemis",
+      message: "Un des articles choisis n'est plus disponible.",
+    };
   }
   return { ok: true, lignes };
 }
 
-/** Hand-over: status `remise`, anonymous exchange facts, stock decrement (never below 0), erasure. */
+/**
+ * Hand-over: status `remise`, anonymous exchange facts, stock decrement (never below 0), erasure.
+ * A refused form reports every invalid field in `erreurs`.
+ */
 export async function handOver(
   referentId: number,
   code: string,
-  input: RemiseInput,
+  saisie: RemiseSaisie,
   options: { now?: Date } = {},
 ): Promise<HandOverResult> {
-  const note = input.note?.trim() || null;
-  if (note && note.length > NOTE_MAX_LENGTH) {
-    return invalidRemise("note", `La note ne doit pas dépasser ${NOTE_MAX_LENGTH} caractères.`);
-  }
-  if (note && PERSONAL_DATA_PATTERNS.some((pattern) => pattern.test(note))) {
-    return invalidRemise(
-      "note",
-      "La note ne doit contenir ni numéro de téléphone ni adresse e-mail.",
-    );
-  }
-  if (input.orientations.length === 0) {
-    return invalidRemise("orientations", "Indiquez l'orientation proposée (ou « Aucune »).");
-  }
-  if (input.orientations.includes("aucune") && input.orientations.length > 1) {
-    return invalidRemise(
-      "orientations",
-      "« Aucune » ne peut pas être cochée avec une autre orientation.",
-    );
-  }
+  const checked = checkRemise(saisie);
   return withTransaction(async (tx) => {
     const own = await lockOwnOrder(tx, referentId, code);
     if (!own) return fail("introuvable", MESSAGES.introuvable);
@@ -841,8 +917,14 @@ export async function handOver(
       depth: 1,
       req: tx.req,
     });
-    const lignes = await remisedLines(input, commande, tx);
-    if (!lignes.ok) return lignes;
+    const erreurs = { ...checked.erreurs };
+    const lignes =
+      erreurs.type || erreurs.boxRemise || erreurs.produitsRemis
+        ? null
+        : await remisedLines(saisie, commande, tx);
+    if (lignes && !lignes.ok) erreurs[lignes.champ] = lignes.message;
+    const input = checked.input;
+    if (!input || !lignes?.ok || Object.keys(erreurs).length > 0) return invalidRemise(erreurs);
 
     const transition = await transitionOrder(own.id, "remise", {
       acteur: "referent",
@@ -863,7 +945,7 @@ export async function handOver(
           sujetsAbordes: input.sujetsAbordes,
           orientations: input.orientations,
           dureeEchange: input.dureeEchange,
-          note,
+          note: input.note ?? null,
         },
       },
     });
@@ -1072,7 +1154,7 @@ export async function cancelByReferent(
       `Indiquez le motif de l'annulation (entre 3 et ${MOTIF_MAX_LENGTH} caractères).`,
     );
   }
-  if (PERSONAL_DATA_PATTERNS.some((pattern) => pattern.test(raison))) {
+  if (containsContactDetails(raison)) {
     return fail(
       "motif_invalide",
       "Le motif ne doit contenir ni numéro de téléphone ni adresse e-mail.",

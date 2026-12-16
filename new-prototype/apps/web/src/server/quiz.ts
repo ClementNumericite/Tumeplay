@@ -11,6 +11,7 @@ import {
   type TrancheAge,
 } from "@repo/domain";
 import { z } from "zod";
+import { containsContactDetails } from "@/lib/texte-libre";
 import type { Media, Question } from "@/payload-types";
 import { query, sql, withTransaction, type Tx } from "./db";
 import { logEvent } from "./evenements";
@@ -512,6 +513,13 @@ export async function submitAvis(
       ok: false,
       code: "avis_invalide",
       message: `Ta remarque est trop longue (${COMMENTAIRE_MAX} caractères au maximum).`,
+    };
+  }
+  if (containsContactDetails(texte)) {
+    return {
+      ok: false,
+      code: "avis_invalide",
+      message: "Ta remarque ne doit contenir ni numéro de téléphone ni adresse e-mail.",
     };
   }
   const limit = await consume(

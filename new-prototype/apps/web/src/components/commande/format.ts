@@ -1,4 +1,4 @@
-import { formatSlot, formatTime } from "@repo/domain";
+import { capitalizeFirst, formatSlot, formatTime } from "@repo/domain";
 import { typo } from "@repo/ui";
 
 export const ETAPES_COMMANDE = [
@@ -11,13 +11,9 @@ export const ETAPES_COMMANDE = [
 
 export const LIBELLES_LANGUE = { fr: "Français", nenge: "Nenge tongo" } as const;
 
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 /** "Mardi 22 décembre, 14 h 00 – 16 h 00", typographic spaces included. */
 export function creneauLibelle(debut: string, fin: string): string {
-  return typo(capitalize(formatSlot(new Date(debut), new Date(fin))));
+  return typo(capitalizeFirst(formatSlot(new Date(debut), new Date(fin))));
 }
 
 export function heureLibelle(iso: string): string {

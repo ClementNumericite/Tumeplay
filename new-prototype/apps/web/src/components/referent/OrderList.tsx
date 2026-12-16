@@ -1,3 +1,4 @@
+import { capitalizeFirst, formatDateLong } from "@repo/domain";
 import { EmptyState, typo } from "@repo/ui";
 import Link from "next/link";
 import type { CommandeResume } from "@/server/referent";
@@ -11,18 +12,11 @@ export interface OrderListProps {
   date?: "creneau" | "remise";
 }
 
-const DATE_REMISE = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "America/Cayenne",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-
 export function OrderList({ commandes, vide, testId, date = "creneau" }: OrderListProps) {
   if (commandes.length === 0) {
     return (
       <div data-testid={`${testId}-empty`}>
-        <EmptyState title={typo(vide)} headingLevel={3} />
+        <EmptyState variant="compact" title={typo(vide)} />
       </div>
     );
   }
@@ -31,8 +25,8 @@ export function OrderList({ commandes, vide, testId, date = "creneau" }: OrderLi
       {commandes.map((commande) => {
         const quand =
           date === "remise" && commande.remiseLe
-            ? `Remise le ${DATE_REMISE.format(new Date(commande.remiseLe))}`
-            : commande.creneau;
+            ? `Remise le ${formatDateLong(new Date(commande.remiseLe))}`
+            : capitalizeFirst(commande.creneau);
         return (
           <li key={commande.code}>
             <Link

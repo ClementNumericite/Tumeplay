@@ -3,6 +3,8 @@ import { describe, expect, test } from "vitest";
 import {
   addDays,
   endOfLocalDay,
+  capitalizeFirst,
+  formatClock,
   formatDateLong,
   formatDateShort,
   formatSlot,
@@ -220,6 +222,29 @@ describe("formatters", () => {
     ["23:59", "23 h 59"],
   ])("formats the time %s as %j", (hhmm, text) => {
     expect(formatTime(localDateTime("2026-12-22", hhmm))).toBe(text);
+  });
+
+  test("capitalises a date only where it starts a line or a label", () => {
+    const slot = formatSlot(
+      localDateTime("2026-12-17", "09:00"),
+      localDateTime("2026-12-17", "11:00"),
+    );
+    expect(capitalizeFirst(slot)).toBe("Jeudi 17 décembre, 9 h 00 – 11 h 00");
+    expect(`le ${formatDateLong(localDateTime("2026-12-17", "09:00"))}`).toBe(
+      "le jeudi 17 décembre",
+    );
+    expect(capitalizeFirst("")).toBe("");
+    expect(capitalizeFirst("état")).toBe("État");
+  });
+
+  test.each([
+    ["08:00", "8 h 00"],
+    ["17:00", "17 h 00"],
+    ["23:55", "23 h 55"],
+    ["8:00", "8:00"],
+    ["", ""],
+  ])("writes the form time %j as %j", (hhmm, text) => {
+    expect(formatClock(hhmm)).toBe(text);
   });
 
   test("formats a slot with its day and both times", () => {

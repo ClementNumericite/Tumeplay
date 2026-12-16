@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, IconAlert, LinkButton } from "@repo/ui";
+import { Button, IconAlert, LinkButton, typo } from "@repo/ui";
 import { ContentColumn } from "@/components/shell/ContentColumn";
 import { StatusScreen } from "@/components/shell/StatusScreen";
 import { errorDigest } from "@/components/shell/error-digest";
@@ -16,7 +16,7 @@ export default function JeunesError({ error, retry }: { error: unknown; retry: (
           <>
             <Button onClick={retry}>Réessayer</Button>
             <LinkButton href="/" variant="ghost">
-              Retour à l'accueil
+              {typo("Retour à l'accueil")}
             </LinkButton>
           </>
         }

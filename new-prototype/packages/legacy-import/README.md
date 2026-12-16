@@ -124,6 +124,10 @@ Downloads every media file referenced by the snapshot (`url` is relative, `/uplo
 command is unit-tested against a local HTTP server only: the legacy host was not reachable from
 the machine that built it, so it has **not** been run against the real host.
 
+The app's seed (`pnpm db:seed`) attaches a file from `data/media/` only when it creates the record
+and skips files that are absent, so fetch the media **before** the first seed; on a database that
+was already seeded, `pnpm db:reset && pnpm db:migrate && pnpm db:seed` (with your own `MEDIA_DIR`).
+
 ## Snapshot format (version 1)
 
 Validated by `legacySnapshotSchema` (zod, exported with the TypeScript types). French field names

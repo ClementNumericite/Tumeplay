@@ -5,6 +5,8 @@ import { loadParametres } from "@/server/parametres";
 export const INACTIVITE_SESSION_JOURS = 180;
 export const CONSERVATION_LIMITES_DEBIT_JOURS = 2;
 export const CONSERVATION_CORPS_MESSAGES_JOURS = 7;
+/** Outbox rows (masked recipient, status) are deleted after this many days. */
+export const CONSERVATION_MESSAGES_JOURS = 90;
 /** Replaces the phone fingerprint once its retention period is over (the column is required). */
 export const EMPREINTE_EFFACEE = "efface";
 
@@ -14,6 +16,7 @@ export type PurgeResult = {
   limitesDebit: number;
   empreintes: number;
   corpsMessages: number;
+  messages: number;
 };
 
 async function count(statement: ReturnType<typeof sql>): Promise<number> {
@@ -52,6 +55,13 @@ export async function runPurge(options: { now?: Date } = {}): Promise<PurgeResul
           returning 1)
         select count(*)::int as total from done`,
   );
+  const messages = await count(
+    sql`with gone as (
+          delete from messages
+           where created_at < ${before(CONSERVATION_MESSAGES_JOURS)}::timestamptz
+          returning 1)
+        select count(*)::int as total from gone`,
+  );
   const corpsMessages = await count(
     sql`with done as (
           update messages set corps = null, updated_at = now()
@@ -60,5 +70,5 @@ export async function runPurge(options: { now?: Date } = {}): Promise<PurgeResul
           returning 1)
         select count(*)::int as total from done`,
   );
-  return { ok: true, sessions, limitesDebit, empreintes, corpsMessages };
+  return { ok: true, sessions, limitesDebit, empreintes, corpsMessages, messages };
 }

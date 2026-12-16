@@ -1,6 +1,7 @@
 import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter } from "@payloadcms/ui";
 import {
+  capitalizeFirst,
   LIBELLES_STATUT,
   LIBELLES_TRANCHE_AGE,
   STATUTS_COMMANDE,
@@ -243,11 +244,66 @@ export async function PilotageView({ initPageResult, params, searchParams }: Adm
               />
             </Section>
 
-            <Section id="exchanges" title="Échanges et orientations" count={remises}>
-              {remises === 0 ? (
-                <p className={styles.muted}>Aucune remise sur la période.</p>
+            <Section id="communes" title="Commandes par commune et tranche d'âge">
+              {communes.length === 0 ? (
+                <p className={styles.muted}>Aucune commande sur la période.</p>
               ) : (
-                FAITS.map(({ fait, titre }) => (
+                <div
+                  className={styles.tableWrap}
+                  tabIndex={0}
+                  role="group"
+                  aria-label={typo("Commandes par commune et tranche d'âge")}
+                >
+                  <table className={styles.table} data-testid="pilotage-commune-table">
+                    <caption className={styles.visuallyHidden}>
+                      {typo(
+                        "Nombre de commandes passées sur la période, par commune et tranche d'âge",
+                      )}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Commune</th>
+                        {tranches.map((tranche) => (
+                          <th key={tranche} scope="col" className={styles.num}>
+                            {LIBELLES_TRANCHE_AGE[tranche]}
+                          </th>
+                        ))}
+                        <th scope="col" className={styles.num}>
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {communes.map((commune) => (
+                        <tr key={commune}>
+                          <th scope="row">{commune}</th>
+                          {tranches.map((tranche) => (
+                            <td key={tranche} className={styles.num}>
+                              {nombre.format(cell(commune, tranche))}
+                            </td>
+                          ))}
+                          <td className={styles.num}>
+                            {nombre.format(
+                              tableau.communesAges
+                                .filter((ligne) => ligne.commune === commune)
+                                .reduce((sum, ligne) => sum + ligne.total, 0),
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Section>
+          </div>
+
+          <Section id="exchanges" title="Échanges et orientations" count={remises}>
+            {remises === 0 ? (
+              <p className={styles.muted}>Aucune remise sur la période.</p>
+            ) : (
+              <div className={styles.exchanges}>
+                {FAITS.map(({ fait, titre }) => (
                   <div key={fait} className={styles.subsection}>
                     <h3 className={styles.subTitle}>{typo(titre)}</h3>
                     <BarList
@@ -256,60 +312,7 @@ export async function PilotageView({ initPageResult, params, searchParams }: Adm
                       items={faitsDe(tableau.faits, fait)}
                     />
                   </div>
-                ))
-              )}
-            </Section>
-          </div>
-
-          <Section id="communes" title="Commandes par commune et tranche d'âge">
-            {communes.length === 0 ? (
-              <p className={styles.muted}>Aucune commande sur la période.</p>
-            ) : (
-              <div
-                className={styles.tableWrap}
-                tabIndex={0}
-                role="group"
-                aria-label={typo("Commandes par commune et tranche d'âge")}
-              >
-                <table className={styles.table} data-testid="pilotage-commune-table">
-                  <caption className={styles.visuallyHidden}>
-                    {typo(
-                      "Nombre de commandes passées sur la période, par commune et tranche d'âge",
-                    )}
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Commune</th>
-                      {tranches.map((tranche) => (
-                        <th key={tranche} scope="col" className={styles.num}>
-                          {LIBELLES_TRANCHE_AGE[tranche]}
-                        </th>
-                      ))}
-                      <th scope="col" className={styles.num}>
-                        Total
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {communes.map((commune) => (
-                      <tr key={commune}>
-                        <th scope="row">{commune}</th>
-                        {tranches.map((tranche) => (
-                          <td key={tranche} className={styles.num}>
-                            {nombre.format(cell(commune, tranche))}
-                          </td>
-                        ))}
-                        <td className={styles.num}>
-                          {nombre.format(
-                            tableau.communesAges
-                              .filter((ligne) => ligne.commune === commune)
-                              .reduce((sum, ligne) => sum + ligne.total, 0),
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                ))}
               </div>
             )}
           </Section>
@@ -390,7 +393,7 @@ export async function PilotageView({ initPageResult, params, searchParams }: Adm
                       <th scope="row">{ligne.referent}</th>
                       <td>
                         {ligne.derniereConnexionLe
-                          ? typo(formatDateGuyane(ligne.derniereConnexionLe))
+                          ? typo(capitalizeFirst(formatDateGuyane(ligne.derniereConnexionLe)))
                           : "Jamais"}
                       </td>
                       <td className={styles.num}>{nombre.format(ligne.nbCreneaux)}</td>

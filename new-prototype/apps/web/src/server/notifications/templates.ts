@@ -16,7 +16,7 @@ export type SmsGabarit = keyof SmsVariables;
 
 const TEMPLATES: { [G in SmsGabarit]: (v: Record<keyof SmsVariables[G], string>) => string } = {
   lien_confirmation: (v) =>
-    `TuMePlay : confirme ta commande de box en ouvrant ce lien (valable ${v.minutes} min) : ${v.lien}`,
+    `TuMePlay : ouvre ce lien pour confirmer ta commande de box (valable ${v.minutes} min) : ${v.lien}`,
   commande_confirmee: (v) =>
     `TuMePlay : commande ${v.code} confirmee. Retrait ${v.creneau} : ${v.structure}, ${v.adresse}. Montre ce code a ton referent.`,
   rappel_veille: (v) =>

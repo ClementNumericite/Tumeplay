@@ -46,7 +46,7 @@ Class names are stable and prefixed `tmp-`. Utilities (`@layer utilities`) overr
 
 ## Tokens (`src/tokens.css`)
 
-From the measured legacy screens (`specs/design.md` §1 and §6), with the accessibility fixes built in:
+Measured on the legacy screens, with the accessibility fixes built in:
 
 - Colour: `--c-magenta` #C80652 (fills, borders, pills), `--c-magenta-text` #FF5C93 (magenta text on
   dark, 6.8:1), `--c-bg` #11070B, `--c-header-bg` #000, `--c-surface` #FFF, `--c-text` #F6F6F6,
@@ -87,11 +87,20 @@ Helper classes: `tmp-title-xl|l|m` (display titles), `tmp-mention` (small bold m
 | `Alert` | info / success / warning / danger; `announce` sets `role="status"` or `"alert"` |
 | `Spinner` | `role="status"` + label, or `decorative` |
 | `Stepper` | "Étape n sur N" + segmented bar, `aria-current="step"` |
-| `EmptyState` | icon, title, text, action |
+| `EmptyState` | `variant` page (icon, title, text, action; whole-page empty screens) or compact (left-aligned paragraph in a dashed box, inside a list section) |
 | `VisuallyHidden` | screen-reader-only text |
 | `Icon*` | `IconBack`, `IconArrowRight`, `IconClose`, `IconSound`, `IconPoints`, `IconCheck`, `IconChevronDown`, `IconAlert`, `IconInfo`; decorative unless `title` is given |
 
 Reduced motion: `prefers-reduced-motion` stops transitions and animations (base layer).
+
+## French typography: `typo()`
+
+Every on-screen string is written with plain spaces and straight apostrophes and passed through
+`typo()`: a narrow no-break space before `? ! ;`, a no-break space before `:` and inside `« »` (straight
+double quotes become `« »`), no-break spaces in times (`14 h 00`) and before units (`ans`, `points`,
+`min`…), a typographic apostrophe, and a word joiner after the dash of a numeric range so that
+`9 h 00 – 11 h 00` never breaks at the dash (exact-text assertions must expect it or use a regex).
+Never type the invisible characters in source, and never use `typo()` for SMS bodies.
 
 ## Gallery
 

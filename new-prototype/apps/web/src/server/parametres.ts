@@ -21,6 +21,7 @@ export type Parametres = {
   validiteLienSmsMinutes: number;
   maxSmsParNumeroParJour: number;
   maxCommandesParIpParJour: number;
+  plafondSmsParJour: number;
   rappelVeilleActif: boolean;
   dureeConservationEmpreinteJours: number;
   seuilStockBasParDefaut: number;
@@ -45,6 +46,7 @@ export const PARAMETRES_PAR_DEFAUT: Parametres = {
   validiteLienSmsMinutes: 30,
   maxSmsParNumeroParJour: 3,
   maxCommandesParIpParJour: 5,
+  plafondSmsParJour: 300,
   rappelVeilleActif: true,
   dureeConservationEmpreinteJours: 365,
   seuilStockBasParDefaut: 3,

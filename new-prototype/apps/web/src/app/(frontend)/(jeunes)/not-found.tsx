@@ -1,4 +1,4 @@
-import { IconPoints, LinkButton } from "@repo/ui";
+import { IconPoints, LinkButton, typo } from "@repo/ui";
 import Link from "next/link";
 import { ContentColumn } from "@/components/shell/ContentColumn";
 import { StatusScreen } from "@/components/shell/StatusScreen";
@@ -11,7 +11,7 @@ export default function JeunesNotFound() {
         icon={<IconPoints />}
         actions={
           <LinkButton href="/" linkComponent={Link}>
-            Retour à l'accueil
+            {typo("Retour à l'accueil")}
           </LinkButton>
         }
         data-testid="not-found"

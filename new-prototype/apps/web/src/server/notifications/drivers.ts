@@ -8,6 +8,11 @@ export type SmsDriver = {
   send(message: SmsMessage): Promise<{ id?: string }>;
 };
 
+export type SmsDriverConfig = Pick<
+  typeof env,
+  "SMS_DRIVER" | "SMS_HTTP_URL" | "SMS_HTTP_TOKEN" | "SMS_SENDER"
+>;
+
 export const consoleSmsDriver: SmsDriver = {
   name: "console",
   async send() {
@@ -46,13 +51,15 @@ export function createHttpSmsDriver(config: {
   };
 }
 
-export function getSmsDriver(): SmsDriver {
-  if (env.SMS_DRIVER === "http" && env.SMS_HTTP_URL && env.SMS_HTTP_TOKEN) {
-    return createHttpSmsDriver({
-      url: env.SMS_HTTP_URL,
-      token: env.SMS_HTTP_TOKEN,
-      sender: env.SMS_SENDER,
-    });
+/** Never falls back to the console driver: a misconfigured provider must fail loudly. */
+export function getSmsDriver(config: SmsDriverConfig = env): SmsDriver {
+  if (config.SMS_DRIVER !== "http") return consoleSmsDriver;
+  if (!config.SMS_HTTP_URL || !config.SMS_HTTP_TOKEN) {
+    throw new Error("SMS_DRIVER=http needs SMS_HTTP_URL and SMS_HTTP_TOKEN");
   }
-  return consoleSmsDriver;
+  return createHttpSmsDriver({
+    url: config.SMS_HTTP_URL,
+    token: config.SMS_HTTP_TOKEN,
+    sender: config.SMS_SENDER,
+  });
 }

@@ -1,3 +1,4 @@
+import { typo } from "@repo/ui";
 import logo from "@repo/ui/assets/logo-tumeplay.png";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,7 +23,7 @@ export function JeunesFooter({ mention }: JeunesFooterProps) {
           <Image src={logo} alt="" sizes="115px" />
           {mention ? (
             <p className="tmp-shell-footer__mention" data-testid="shell-footer-mention">
-              {mention}
+              {typo(mention)}
             </p>
           ) : null}
         </div>

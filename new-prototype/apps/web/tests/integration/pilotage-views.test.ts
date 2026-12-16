@@ -23,6 +23,9 @@ import { createBox, createOrder, createReferent, createSession, createTheme } fr
 let pool: PostgresAdapter["pool"];
 let referent: Referent;
 let box: Box;
+let questionRepondue: number;
+let faitsAvant: Awaited<ReturnType<typeof faitsDeRemise>>;
+let communesAvant: Awaited<ReturnType<typeof commandesParCommuneEtAge>>;
 const orders: Partial<Record<Commande["statut"] | "flagged" | "overdue", Commande>> = {};
 
 beforeAll(async () => {
@@ -38,7 +41,10 @@ beforeAll(async () => {
     sql`update sessions_jeunes set origine = 'pair', quiz_termines = 2 where id = ${session.id}`,
   );
   await createSession({ points: 0, trancheAge: "11-14" });
+  faitsAvant = await faitsDeRemise(pool, debutPeriode(new Date(), 7));
+  communesAvant = await commandesParCommuneEtAge(pool, debutPeriode(new Date(), 7));
   const { theme, questions } = await createTheme({ questions: 2 });
+  questionRepondue = questions[0]?.id as number;
   await logEvent("quiz_commence", { theme: theme.id, trancheAge: "15-17" });
   await logEvent("reponse_quiz", { theme: theme.id, question: questions[0]?.id, correcte: true });
   await logEvent("reponse_quiz", { theme: theme.id, question: questions[0]?.id, correcte: false });
@@ -117,7 +123,8 @@ describe("pilotage views", () => {
   it("compute the success rate of each question without any session", async () => {
     const { rows } = await pool.query(
       `select reponses, bonnes_reponses, taux_reussite::float as taux from pilotage.v_questions
-        where reponses > 0 order by question_id desc limit 1`,
+        where question_id = $1`,
+      [questionRepondue],
     );
     expect(rows[0]).toEqual({ reponses: 2, bonnes_reponses: 1, taux: 50 });
   });
@@ -200,14 +207,17 @@ describe("pilotage query helpers", () => {
 
   it("group orders by commune and age band and count hand-over facts", async () => {
     const depuis = debutPeriode(new Date(), 7);
+    const total = (lignes: { trancheAge: string | null; total: number }[]) =>
+      lignes
+        .filter((ligne) => ligne.trancheAge === "15-17")
+        .reduce((sum, ligne) => sum + ligne.total, 0);
     const communes = await commandesParCommuneEtAge(pool, depuis);
-    expect(communes.some((ligne) => ligne.trancheAge === "15-17" && ligne.total >= 8)).toBe(true);
+    expect(total(communes) - total(communesAvant)).toBe(Object.keys(orders).length);
+    const contraception = (lignes: typeof faitsAvant) =>
+      lignes.find((ligne) => ligne.fait === "sujet" && ligne.valeur === "contraception")?.total ??
+      0;
     const faits = await faitsDeRemise(pool, depuis);
-    expect(faits).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ fait: "sujet", valeur: "contraception", total: 1 }),
-      ]),
-    );
+    expect(contraception(faits) - contraception(faitsAvant)).toBe(1);
   });
 
   it("flag low stock per référent", async () => {

@@ -39,7 +39,7 @@ describe("typo", () => {
   });
 
   it("keeps number ranges and units together", () => {
-    expect(typo("18 – 24 ans")).toBe(`18${NBSP}–${NBSP}24${NBSP}ans`);
+    expect(typo("18 – 24 ans")).toBe(`18${NBSP}–\u2060${NBSP}24${NBSP}ans`);
     expect(typo("Tu as 1 500 points, 3 places")).toBe(`Tu as 1 500${NBSP}points, 3${NBSP}places`);
     expect(typo("dans 7 jours ou 15 min")).toBe(`dans 7${NBSP}jours ou 15${NBSP}min`);
     expect(typo("les 3 anses")).toBe("les 3 anses");

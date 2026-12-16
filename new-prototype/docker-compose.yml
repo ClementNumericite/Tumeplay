@@ -1,4 +1,6 @@
-# Local services for development: PostgreSQL (app, test and Metabase databases) and Metabase.
+# Local services: PostgreSQL (application, test and Metabase databases) and Metabase.
+# The `app` profile adds the production image of the web app; it needs PAYLOAD_SECRET and PHONE_HASH_SECRET
+# exported in the shell (README, "Production image").
 services:
   postgres:
     image: postgres:16-alpine
@@ -35,5 +37,28 @@ services:
     ports:
       - "3001:3000"
 
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URI: postgresql://tumeplay:tumeplay@postgres:5432/tumeplay
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:-}
+      PHONE_HASH_SECRET: ${PHONE_HASH_SECRET:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      SMS_DRIVER: console
+      DEMO_MODE: ${DEMO_MODE:-false}
+      ALLOW_DEMO_IN_PRODUCTION: ${ALLOW_DEMO_IN_PRODUCTION:-false}
+    ports:
+      - "3000:3000"
+    volumes:
+      - media:/data/media
+
 volumes:
   pgdata:
+  media:

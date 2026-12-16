@@ -1,4 +1,4 @@
-import { formatDateShort } from "@repo/domain";
+import { capitalizeFirst, formatDateLong } from "@repo/domain";
 import { Alert, LinkButton, typo } from "@repo/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -43,7 +43,7 @@ function DejaRemises({ deja }: { deja: CommandeDetail["dejaRemises"] }) {
   return (
     <>
       {deja.nombre}
-      {deja.derniereLe ? ` (dernière le ${formatDateShort(new Date(deja.derniereLe))})` : null}
+      {deja.derniereLe ? ` (dernière le ${formatDateLong(new Date(deja.derniereLe))})` : null}
     </>
   );
 }
@@ -153,7 +153,9 @@ export default async function CommandePage({ params, searchParams }: Props) {
               <dl className="ref-facts">
                 <div>
                   <dt>Créneau</dt>
-                  <dd data-testid="referent-order-slot">{typo(commande.creneau)}</dd>
+                  <dd data-testid="referent-order-slot">
+                    {typo(capitalizeFirst(commande.creneau))}
+                  </dd>
                 </div>
                 <div>
                   <dt>Box</dt>
@@ -320,7 +322,9 @@ export default async function CommandePage({ params, searchParams }: Props) {
             <ol className="ref-history ref-panel" data-testid="referent-order-timeline">
               {commande.historique.map((entree, index) => (
                 <li key={`${entree.date}-${index}`}>
-                  <time dateTime={entree.date}>{typo(dateHeure(entree.date))}</time>
+                  <time dateTime={entree.date}>
+                    {typo(capitalizeFirst(dateHeure(entree.date)))}
+                  </time>
                   {" · "}
                   <strong>{entree.statut}</strong>
                   {` · ${LIBELLES_ACTEUR[entree.acteur] ?? entree.acteur}`}

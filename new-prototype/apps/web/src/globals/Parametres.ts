@@ -1,4 +1,10 @@
-import type { GlobalAfterChangeHook, GlobalConfig, NumberField } from "payload";
+import type {
+  GlobalAfterChangeHook,
+  GlobalConfig,
+  NumberField,
+  NumberFieldSingleValidation,
+} from "payload";
+import { number } from "payload/shared";
 import { admin, staff } from "../access";
 
 export const PARAMETRES_TAG = "global_parametres";
@@ -16,12 +22,25 @@ export const revalidateTagOnChange =
     return doc;
   };
 
+/** Fingerprints purged before the delay between two boxes has run out would silently end the delay rule. */
+export const validateConservationEmpreinte: NumberFieldSingleValidation = (value, options) => {
+  const base = number(value, options);
+  if (base !== true) return base;
+  const delai = Number(
+    (options.data as { delaiEntreCommandesJours?: unknown }).delaiEntreCommandesJours,
+  );
+  if (typeof value === "number" && Number.isFinite(delai) && value < delai) {
+    return `La conservation des empreintes doit durer au moins le délai entre deux box (${delai} jours).`;
+  }
+  return true;
+};
+
 const entier = (
   name: string,
   label: string,
   defaultValue: number,
   description: string,
-  bounds: { min?: number; max?: number } = {},
+  bounds: { min?: number; max?: number; validate?: NumberFieldSingleValidation } = {},
 ): NumberField => ({
   name,
   type: "number",
@@ -30,6 +49,7 @@ const entier = (
   defaultValue,
   min: bounds.min ?? 0,
   max: bounds.max,
+  ...(bounds.validate ? { validate: bounds.validate } : {}),
   admin: { step: 1, description },
 });
 
@@ -157,6 +177,13 @@ export const Parametres: GlobalConfig = {
               "Au-delà, la commande est refusée et signalée.",
               { min: 1 },
             ),
+            entier(
+              "plafondSmsParJour",
+              "SMS de confirmation par jour, tous numéros confondus",
+              300,
+              "Plafond du service sur 24 heures (premiers envois et renvois du lien). Au-delà, les nouvelles commandes et les renvois sont refusés jusqu'au lendemain.",
+              { min: 1 },
+            ),
             {
               name: "rappelVeilleActif",
               type: "checkbox",
@@ -167,8 +194,8 @@ export const Parametres: GlobalConfig = {
               "dureeConservationEmpreinteJours",
               "Conservation des empreintes de numéro (jours)",
               365,
-              "Durée de conservation des empreintes servant au délai entre deux box.",
-              { min: 30 },
+              "Durée de conservation des empreintes servant au délai entre deux box. Au moins égale à ce délai.",
+              { min: 30, validate: validateConservationEmpreinte },
             ),
           ],
         },

@@ -1693,9 +1693,13 @@ export interface Parametre {
    * Au-delà, la commande est refusée et signalée.
    */
   maxCommandesParIpParJour: number;
+  /**
+   * Plafond du service sur 24 heures (premiers envois et renvois du lien). Au-delà, les nouvelles commandes et les renvois sont refusés jusqu'au lendemain.
+   */
+  plafondSmsParJour: number;
   rappelVeilleActif?: boolean | null;
   /**
-   * Durée de conservation des empreintes servant au délai entre deux box.
+   * Durée de conservation des empreintes servant au délai entre deux box. Au moins égale à ce délai.
    */
   dureeConservationEmpreinteJours: number;
   /**
@@ -1775,6 +1779,7 @@ export interface ParametresSelect<T extends boolean = true> {
   validiteLienSmsMinutes?: T;
   maxSmsParNumeroParJour?: T;
   maxCommandesParIpParJour?: T;
+  plafondSmsParJour?: T;
   rappelVeilleActif?: T;
   dureeConservationEmpreinteJours?: T;
   seuilStockBasParDefaut?: T;

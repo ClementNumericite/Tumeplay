@@ -42,6 +42,7 @@ const PERSONAL = [
   "jetonHash",
   "jetonExpireLe",
   "empreinteIp",
+  "session",
 ];
 
 describe("commandes", () => {

@@ -43,7 +43,7 @@ describe("SMS templates", () => {
     expect(creneau).toBe("mardi 22 decembre, 14 h 00 - 16 h 00");
     const lien = "https://tumeplay.example.org/c/abc";
     expect(renderSms("lien_confirmation", { minutes: 30, lien })).toBe(
-      `TuMePlay : confirme ta commande de box en ouvrant ce lien (valable 30 min) : ${lien}`,
+      `TuMePlay : ouvre ce lien pour confirmer ta commande de box (valable 30 min) : ${lien}`,
     );
     expect(
       renderSms("commande_confirmee", {

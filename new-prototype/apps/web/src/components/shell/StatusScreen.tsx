@@ -1,4 +1,4 @@
-import { cx } from "@repo/ui";
+import { cx, typo } from "@repo/ui";
 import type { ReactNode } from "react";
 
 export interface StatusScreenProps {
@@ -29,14 +29,14 @@ export function StatusScreen({
   return (
     <div className={cx("tmp-status", className)} data-testid={testId}>
       {icon ? <div className="tmp-status__icon">{icon}</div> : null}
-      <Heading className="tmp-title-l">{title}</Heading>
+      <Heading className="tmp-title-l">{typeof title === "string" ? typo(title) : title}</Heading>
       {children ? (
         <div className="tmp-status__text">
-          {typeof children === "string" ? <p>{children}</p> : children}
+          {typeof children === "string" ? <p>{typo(children)}</p> : children}
         </div>
       ) : null}
       {actions ? <div className="tmp-status__actions">{actions}</div> : null}
-      {code ? <p className="tmp-status__code">Référence de l'erreur : {code}</p> : null}
+      {code ? <p className="tmp-status__code">{typo(`Référence de l'erreur : ${code}`)}</p> : null}
     </div>
   );
 }

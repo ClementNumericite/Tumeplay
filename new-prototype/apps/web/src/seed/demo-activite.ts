@@ -50,9 +50,10 @@ if ((existing?.total ?? 0) > 0) {
   process.exit(0);
 }
 
-const referents = await rows<{ id: number; commune_id: number }>(
-  sql`select id, commune_id from referents order by id`,
+const referents = await rows<{ id: number; commune_id: number; email: string }>(
+  sql`select id, commune_id, email from referents order by id`,
 );
+const referentDeDemo = referents.find((r) => r.email === "centre.sante@referents.tumeplay.test");
 const quartiers = await rows<{ id: number; commune_id: number }>(
   sql`select id, commune_id from quartiers order by id`,
 );
@@ -157,13 +158,21 @@ for (let index = 0; index < 90; index += 1) {
   }
 }
 
-type Plan = { statut: StatutCommande; slotDays: number; createdDays: number; flagged?: boolean };
+type Plan = {
+  statut: StatutCommande;
+  slotDays: number;
+  createdDays: number;
+  flagged?: boolean;
+  /** Gives the référent of the demo guide an order to hand over today and a young person to call back. */
+  pourDemo?: boolean;
+};
 const plans: Plan[] = [
   ...Array.from({ length: 22 }, () => {
     const created = between(4, 85);
     return { statut: "remise" as const, createdDays: created, slotDays: created - between(1, 3) };
   }),
-  ...Array.from({ length: 7 }, () => ({
+  { statut: "confirmee", createdDays: 1, slotDays: 0, pourDemo: true },
+  ...Array.from({ length: 6 }, () => ({
     statut: "confirmee" as const,
     createdDays: between(0, 2),
     slotDays: -between(1, 6),
@@ -175,10 +184,11 @@ const plans: Plan[] = [
     createdDays: 0,
     slotDays: -between(2, 5),
   })),
-  ...Array.from({ length: 4 }, () => ({
+  ...Array.from({ length: 4 }, (_, index) => ({
     statut: "non_venu" as const,
     createdDays: between(4, 8),
     slotDays: between(1, 3),
+    pourDemo: index === 0,
   })),
   ...Array.from({ length: 4 }, () => {
     const created = between(15, 80);
@@ -214,7 +224,8 @@ const usedCodes = new Set<string>();
 
 for (const [index, plan] of plans.entries()) {
   const session = pick(orderable);
-  const referent = pick(referents);
+  const tire = pick(referents);
+  const referent = plan.pourDemo && referentDeDemo ? referentDeDemo : tire;
   const quartier = pick(quartiers.filter((q) => q.commune_id === referent.commune_id));
   const box = pick(boxes.filter((b) => b.type === "thematique"));
   const created =

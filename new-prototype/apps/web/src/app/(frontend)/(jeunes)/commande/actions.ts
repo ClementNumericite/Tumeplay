@@ -1,6 +1,7 @@
 "use server";
 
 import { normalizePhone, normalizePrenom, PHONE_ERROR_MESSAGES } from "@repo/domain";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type {
@@ -218,5 +219,6 @@ export async function modifierNumeroAction(): Promise<void> {
 export async function annulerCommandeAction(): Promise<void> {
   const result = await cancelOrderByYouth({});
   if (!result.ok) redirect(`/commande/suivi?erreur=${result.code}`);
+  refresh();
   redirect(`/commande/suivi?annulee=${result.pointsRendus > 0 ? "rendus" : "1"}`);
 }

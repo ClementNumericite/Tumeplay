@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSlot } from "@repo/domain";
 import {
   Alert,
   Button,
@@ -184,7 +185,9 @@ export function ReferentPicker({
                     <IconCalendar className="tmp-commande-referent__icon" />
                     <span>
                       {prochain
-                        ? typo(`Prochain créneau : ${creneauLibelle(prochain.debut, prochain.fin)}`)
+                        ? typo(
+                            `Prochain créneau : ${formatSlot(new Date(prochain.debut), new Date(prochain.fin))}`,
+                          )
                         : typo(`Aucun créneau libre dans les ${horizonJours} prochains jours.`)}
                     </span>
                   </p>

@@ -26,6 +26,7 @@ import {
   TextareaField,
   TextField,
   ToggleChip,
+  typo,
   Underline,
 } from "../src";
 
@@ -376,6 +377,20 @@ function ThemeSection({ theme, logo }: { theme: Theme; logo: string }) {
           >
             <p>Ce référent n&apos;a pas de créneau libre dans les 14 prochains jours.</p>
           </EmptyState>
+        </Panel>
+
+        <Panel title="EmptyState compact">
+          <EmptyState variant="compact" title="Personne à rappeler." />
+          <EmptyState
+            variant="compact"
+            icon={<IconInfo />}
+            title={typo("Aucun retrait prévu aujourd'hui.")}
+            action={
+              <LinkButton href="#creneaux" variant="secondary" size="md">
+                Gérer mes créneaux
+              </LinkButton>
+            }
+          />
         </Panel>
 
         <Panel title="Icônes">

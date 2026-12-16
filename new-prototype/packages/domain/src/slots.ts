@@ -1,6 +1,7 @@
 import {
   addDays,
-  formatDateShort,
+  formatClock,
+  formatDateLong,
   isoWeekday,
   type IsoWeekday,
   JOURS_SEMAINE,
@@ -41,13 +42,13 @@ function slotError({ jour, debut, fin, capacite }: WeeklySlot): string | null {
   }
   const libelle = `Créneau du ${JOURS_SEMAINE[jour]}`;
   if (!isValidTime(debut) || !isValidTime(fin)) {
-    return `${libelle} : les heures doivent être comprises entre 08:00 et 23:55, par tranches de 5 minutes.`;
+    return `${libelle} : les heures doivent être comprises entre 8 h 00 et 23 h 55, par tranches de 5 minutes.`;
   }
   if (fin <= debut) {
-    return `${libelle} à ${debut} : l'heure de fin doit être après l'heure de début.`;
+    return `${libelle} à ${formatClock(debut)} : l'heure de fin doit être après l'heure de début.`;
   }
   if (!Number.isInteger(capacite) || capacite < MIN_CAPACITY || capacite > MAX_CAPACITY) {
-    return `${libelle} à ${debut} : le nombre de places doit être compris entre ${MIN_CAPACITY} et ${MAX_CAPACITY}.`;
+    return `${libelle} à ${formatClock(debut)} : le nombre de places doit être compris entre ${MIN_CAPACITY} et ${MAX_CAPACITY}.`;
   }
   return null;
 }
@@ -61,7 +62,7 @@ export function validateWeeklySlots(slots: WeeklySlot[]): string | null {
     if (error) return error;
     const overlapped = slots.slice(0, index).find((earlier) => overlaps(earlier, slot));
     if (overlapped) {
-      return `Deux créneaux du ${JOURS_SEMAINE[slot.jour]} se chevauchent (${overlapped.debut} – ${overlapped.fin} et ${slot.debut} – ${slot.fin}).`;
+      return `Deux créneaux du ${JOURS_SEMAINE[slot.jour]} se chevauchent (${formatClock(overlapped.debut)} – ${formatClock(overlapped.fin)} et ${formatClock(slot.debut)} – ${formatClock(slot.fin)}).`;
     }
   }
   return null;
@@ -82,7 +83,7 @@ export function validateClosures(fermetures: Closure[]): string | null {
       return "Indiquez une date de début et une date de fin valides pour chaque fermeture.";
     }
     if (au < du) {
-      return `Fermeture du ${formatDateShort(localDateTime(du, "00:00"))} : la date de fin doit être le même jour ou après la date de début.`;
+      return `Fermeture du ${formatDateLong(localDateTime(du, "00:00"))} : la date de fin doit être le même jour ou après la date de début.`;
     }
   }
   return null;

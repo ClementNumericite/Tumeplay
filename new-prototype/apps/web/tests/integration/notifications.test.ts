@@ -5,6 +5,7 @@ import type { Message } from "@/payload-types";
 import { query, sql } from "@/server/db";
 import {
   createHttpSmsDriver,
+  getSmsDriver,
   maskEmail,
   sendReferentAlert,
   sendSms,
@@ -51,7 +52,7 @@ describe("sendSms", () => {
       destinataireMasque: "06 94 •• •• 56",
       commande: order.id,
       corps:
-        "TuMePlay : confirme ta commande de box en ouvrant ce lien (valable 30 min) : http://localhost:3000/c/abc",
+        "TuMePlay : ouvre ce lien pour confirmer ta commande de box (valable 30 min) : http://localhost:3000/c/abc",
     });
     expectNoPhone(message);
     expect(message.corps).not.toMatch(DIGITS);
@@ -203,5 +204,20 @@ describe("sendReferentAlert", () => {
 
   it("reports an unknown order", async () => {
     expect(await sendReferentAlert(999_999_999)).toMatchObject({ ok: false, code: "introuvable" });
+  });
+});
+
+describe("getSmsDriver", () => {
+  it("throws on an incomplete HTTP provider instead of falling back to the console driver", () => {
+    const http = {
+      SMS_DRIVER: "http" as const,
+      SMS_HTTP_URL: "https://sms.example.org/send",
+      SMS_HTTP_TOKEN: "jeton-de-test",
+      SMS_SENDER: "TuMePlay",
+    };
+    expect(getSmsDriver(http).name).toBe("http");
+    expect(() => getSmsDriver({ ...http, SMS_HTTP_URL: undefined })).toThrow(/SMS_HTTP_URL/);
+    expect(() => getSmsDriver({ ...http, SMS_HTTP_TOKEN: undefined })).toThrow(/SMS_HTTP_TOKEN/);
+    expect(getSmsDriver({ ...http, SMS_DRIVER: "console" }).name).toBe("console");
   });
 });

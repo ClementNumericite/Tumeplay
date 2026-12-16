@@ -33,6 +33,10 @@
     color: var(--c-text-strong);
   }
 
+  .quiz-heading + .tmp-underline {
+    margin-top: var(--space-3);
+  }
+
   .quiz-heading:focus {
     outline: none;
   }

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "group:monorepos"],
+  "timezone": "America/Cayenne",
+  "schedule": ["before 7am on monday"],
+  "minimumReleaseAge": "1 day",
+  "rangeStrategy": "bump",
+  "postUpdateOptions": ["pnpmDedupe"],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 7am on monday"] },
+  "packageRules": [
+    {
+      "description": "Minor and patch bumps land in one weekly PR",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor & patch dependencies"
+    },
+    {
+      "description": "Majors stay one PR each: they need a changelog read",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Payload packages must share one version",
+      "matchPackageNames": ["payload", "@payloadcms/**"],
+      "groupName": "payload"
+    }
+  ],
+  "vulnerabilityAlerts": { "enabled": true, "labels": ["security"] },
+  "osvVulnerabilityAlerts": true
+}

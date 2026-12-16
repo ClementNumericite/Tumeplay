@@ -233,7 +233,7 @@ describe("createOrder success", () => {
     });
     expect(row.points_depenses).toBe(0);
     expect(row.empreinte_ip).toMatch(/^[0-9a-f]{64}$/);
-    expect(await getSessionOrderStatus(jar)).toBe("a_confirmer");
+    expect(await getSessionOrderStatus(jar)).toEqual({ statut: "a_confirmer", lienExpire: false });
 
     const [message] = await query<{ destinataire_masque: string; corps: string }>(
       sql`select destinataire_masque, corps from messages

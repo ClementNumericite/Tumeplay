@@ -440,6 +440,13 @@ describe("quiz", () => {
       ok: false,
       code: "avis_invalide",
     });
+    for (const commentaire of ["Appelle-moi au 06 94 12 34 56", "Écris à camille@example.org"]) {
+      expect(await submitAvis(question.id, "autre", commentaire, jar)).toEqual({
+        ok: false,
+        code: "avis_invalide",
+        message: "Ta remarque ne doit contenir ni numéro de téléphone ni adresse e-mail.",
+      });
+    }
     expect(await submitAvis(999_999_999, "faute", "", jar)).toMatchObject({
       ok: false,
       code: "question_introuvable",

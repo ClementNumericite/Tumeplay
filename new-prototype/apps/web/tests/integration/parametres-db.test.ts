@@ -100,3 +100,35 @@ describe("transactions", () => {
     ).toBe(0);
   });
 });
+
+describe("Paramètres coherence", () => {
+  it("refuses a fingerprint retention shorter than the delay between two boxes", async () => {
+    const payload = await getPayload();
+    const save = (data: Record<string, number>) =>
+      payload.updateGlobal({ slug: "parametres", data, context: { disableRevalidate: true } });
+    await expect(
+      save({ delaiEntreCommandesJours: 90, dureeConservationEmpreinteJours: 60 }),
+    ).rejects.toMatchObject({
+      data: {
+        errors: [
+          expect.objectContaining({
+            path: "dureeConservationEmpreinteJours",
+            message: expect.stringContaining("au moins le délai entre deux box (90 jours)"),
+          }),
+        ],
+      },
+    });
+    await expect(save({ delaiEntreCommandesJours: 400 })).rejects.toMatchObject({
+      data: { errors: [expect.objectContaining({ path: "dureeConservationEmpreinteJours" })] },
+    });
+    await save({ delaiEntreCommandesJours: 90, dureeConservationEmpreinteJours: 90 });
+    expect(await loadParametres()).toMatchObject({
+      delaiEntreCommandesJours: 90,
+      dureeConservationEmpreinteJours: 90,
+    });
+    await save({
+      delaiEntreCommandesJours: PARAMETRES_PAR_DEFAUT.delaiEntreCommandesJours,
+      dureeConservationEmpreinteJours: PARAMETRES_PAR_DEFAUT.dureeConservationEmpreinteJours,
+    });
+  });
+});

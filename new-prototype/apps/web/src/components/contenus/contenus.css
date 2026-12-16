@@ -261,6 +261,7 @@
 
   .tmp-contenu-card__external.tmp-button,
   .tmp-expandable__toggle.tmp-button {
+    margin-left: calc(-1 * var(--space-2));
     padding-inline: var(--space-2);
   }
 
@@ -288,7 +289,6 @@
 
   .tmp-expandable__toggle.tmp-button {
     align-self: flex-start;
-    margin-left: calc(-1 * var(--space-2));
   }
 
   .tmp-expandable__toggle .tmp-button__icon {
@@ -551,6 +551,7 @@
     display: flex;
     flex-direction: column-reverse;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-1);
     text-align: center;
   }

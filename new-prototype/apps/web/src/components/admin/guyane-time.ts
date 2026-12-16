@@ -1,19 +1,4 @@
-import { formatTime, localDate, SERVICE_TIME_ZONE } from "@repo/domain";
-
-const jour = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: SERVICE_TIME_ZONE,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
-const jourAvecAnnee = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: SERVICE_TIME_ZONE,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+import { formatDateLong, formatTime, localDate } from "@repo/domain";
 
 export const HEURE_DE_GUYANE = "heure de Guyane";
 
@@ -24,15 +9,23 @@ export function toDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** "mar. 22 déc. 9 h 00" in Guyane wall-clock time; the year is added when it is not `now`'s. */
-export function formatGuyane(date: Date, now: Date = new Date()): string {
-  const sameYear = localDate(date).slice(0, 4) === localDate(now).slice(0, 4);
-  return `${(sameYear ? jour : jourAvecAnnee).format(date)} ${formatTime(date)}`;
+function jour(date: Date, now: Date): string {
+  const year = localDate(date).slice(0, 4);
+  return year === localDate(now).slice(0, 4)
+    ? formatDateLong(date)
+    : `${formatDateLong(date)} ${year}`;
 }
 
-/** "mar. 22 déc. 9 h 00 – 11 h 00, heure de Guyane". */
-export function formatCreneauGuyane(debut: Date, fin: Date | null, now?: Date): string {
-  const range = fin ? `${formatGuyane(debut, now)} – ${formatTime(fin)}` : formatGuyane(debut, now);
+/** "mardi 22 décembre à 9 h 00" in Guyane wall-clock time; the year is added when it is not `now`'s. */
+export function formatGuyane(date: Date, now: Date = new Date()): string {
+  return `${jour(date, now)} à ${formatTime(date)}`;
+}
+
+/** "mardi 22 décembre, 9 h 00 – 11 h 00, heure de Guyane", as `formatSlot` writes a slot. */
+export function formatCreneauGuyane(debut: Date, fin: Date | null, now: Date = new Date()): string {
+  const range = fin
+    ? `${jour(debut, now)}, ${formatTime(debut)} – ${formatTime(fin)}`
+    : formatGuyane(debut, now);
   return `${range}, ${HEURE_DE_GUYANE}`;
 }
 

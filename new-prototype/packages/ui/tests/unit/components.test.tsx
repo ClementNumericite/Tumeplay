@@ -4,6 +4,7 @@ import { Alert } from "../../src/components/Alert";
 import { BackLink } from "../../src/components/BackLink";
 import { Button, LinkButton, buttonClassName } from "../../src/components/Button";
 import { ToggleChip } from "../../src/components/Chip";
+import { EmptyState } from "../../src/components/EmptyState";
 import { IconSound } from "../../src/components/icons";
 import { PointsPill, formatPoints } from "../../src/components/PointsPill";
 import { Spinner } from "../../src/components/Spinner";
@@ -63,6 +64,26 @@ describe("LinkButton", () => {
       </LinkButton>,
     );
     expect(attributes(html, "a")).toMatchObject({ "data-router": "yes", href: "/commande" });
+  });
+});
+
+describe("EmptyState", () => {
+  it("titles a whole page with a heading of the requested level", () => {
+    const html = render(<EmptyState title="Aucun lieu pour le moment" headingLevel={3} />);
+    expect(attributes(html, "div").class).toBe("tmp-empty");
+    expect(attributes(html, "h3").class).toBe("tmp-empty__title");
+  });
+
+  it("is a plain paragraph in the compact variant, under the section heading", () => {
+    const html = render(
+      <EmptyState variant="compact" title="Personne à rappeler." headingLevel={3}>
+        <p>Les jeunes non venus apparaîtront ici.</p>
+      </EmptyState>,
+    );
+    expect(attributes(html, "div").class).toBe("tmp-empty tmp-empty--compact");
+    expect(html).not.toMatch(/<h\d/);
+    expect(attributes(html, "p", "tmp-empty__title")).toBeDefined();
+    expect(textOf(html)).toBe("Personne à rappeler.Les jeunes non venus apparaîtront ici.");
   });
 });
 

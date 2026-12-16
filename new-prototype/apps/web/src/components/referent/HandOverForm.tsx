@@ -11,10 +11,10 @@ import {
   TextField,
   typo,
 } from "@repo/ui";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { handOverAction } from "@/app/(frontend)/referent/actions";
 import { FormActions } from "@/components/shell";
-import type { BoxOption, ProduitOption } from "@/server/referent";
+import type { BoxOption, ErreursRemise, ProduitOption, RemiseChamp } from "@/server/referent";
 import {
   DUREES_ECHANGE,
   NOTE_MAX_LENGTH,
@@ -23,7 +23,7 @@ import {
   SUJETS_ABORDES,
   TYPES_REMISE,
 } from "./options";
-import { ETAT_INITIAL } from "./etat";
+import { ETAT_INITIAL, type EtatAction } from "./etat";
 import { keepValues } from "./keep-values";
 import { erreurDe, FormFeedback } from "./FormFeedback";
 import {
@@ -34,6 +34,32 @@ import {
   LIBELLES_TYPE_REMISE,
 } from "./labels";
 
+export type EtatRemise = EtatAction & { erreurs?: ErreursRemise };
+
+/** Element focused when its field is the first to correct (a group focuses its first input). */
+const CIBLES: Record<RemiseChamp, string> = {
+  type: "remise-type",
+  boxRemise: "remise-box",
+  produitsRemis: "remise-kit",
+  origineOrientation: "remise-origine",
+  orientations: "remise-orientations",
+  dureeEchange: "remise-duree",
+  note: "remise-note",
+};
+
+function focusFirstError(etat: EtatRemise): void {
+  const premier = (Object.keys(CIBLES) as RemiseChamp[]).find(
+    (champ) => etat.erreurs?.[champ] || etat.champ === champ,
+  );
+  const cible = premier ? document.getElementById(CIBLES[premier]) : null;
+  const control =
+    cible instanceof HTMLFieldSetElement
+      ? cible.querySelector<HTMLElement>("input:not([disabled])")
+      : cible;
+  control?.focus({ preventScroll: true });
+  control?.scrollIntoView({ block: "center" });
+}
+
 export interface HandOverFormProps {
   code: string;
   boxCommandee: string;
@@ -42,10 +68,21 @@ export interface HandOverFormProps {
 }
 
 export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFormProps) {
-  const [etat, action, pending] = useActionState(handOverAction, ETAT_INITIAL);
+  const [etat, action, pending] = useActionState<EtatRemise, FormData>(
+    handOverAction,
+    ETAT_INITIAL,
+  );
   const [type, setType] = useState<string>("box_commandee");
-  const orientationsError = erreurDe(etat, "orientations");
-  const kitError = erreurDe(etat, "produitsRemis");
+  const erreur = (champ: RemiseChamp) => {
+    const message = etat.statut === "erreur" ? etat.erreurs?.[champ] : undefined;
+    return message ? typo(message) : erreurDe(etat, champ);
+  };
+  const orientationsError = erreur("orientations");
+  const kitError = erreur("produitsRemis");
+
+  useEffect(() => {
+    if (etat.statut === "erreur" && etat.essai) focusFirstError(etat);
+  }, [etat]);
   return (
     <form
       action={action}
@@ -59,12 +96,13 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
 
       <div data-testid="referent-handover-type">
         <RadioCards
+          id="remise-type"
           name="type"
           legend={typo("Qu'avez-vous remis ?")}
           required
           value={type}
           onChange={(value) => setType(value)}
-          error={erreurDe(etat, "type")}
+          error={erreur("type")}
           options={TYPES_REMISE.map((value) => ({
             value,
             label: LIBELLES_TYPE_REMISE[value],
@@ -75,18 +113,20 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
 
       {type === "autre_box" ? (
         <SelectField
+          id="remise-box"
           label="Box remise"
           name="boxRemiseId"
           required
           placeholder="Choisissez une box"
           options={boxes.map((box) => ({ value: String(box.id), label: typo(box.titre) }))}
-          error={erreurDe(etat, "boxRemise")}
+          error={erreur("boxRemise")}
           data-testid="referent-handover-box"
         />
       ) : null}
 
       {type === "kit_partiel" ? (
         <fieldset
+          id="remise-kit"
           className="ref-fieldset"
           aria-describedby={kitError ? "kit-error" : undefined}
           data-testid="referent-handover-kit"
@@ -118,10 +158,11 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
       ) : null}
 
       <RadioCards
+        id="remise-origine"
         name="origineOrientation"
         legend={typo("Origine de l'orientation")}
         required
-        error={erreurDe(etat, "origineOrientation")}
+        error={erreur("origineOrientation")}
         options={ORIGINES_ORIENTATION.map((value) => ({ value, label: LIBELLES_ORIGINE[value] }))}
       />
 
@@ -140,6 +181,7 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
       </fieldset>
 
       <fieldset
+        id="remise-orientations"
         className="ref-fieldset"
         aria-describedby={orientationsError ? "orientations-error" : undefined}
       >
@@ -166,10 +208,11 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
       </fieldset>
 
       <RadioCards
+        id="remise-duree"
         name="dureeEchange"
         legend={typo("Durée de l'échange")}
         required
-        error={erreurDe(etat, "dureeEchange")}
+        error={erreur("dureeEchange")}
         options={DUREES_ECHANGE.map((value) => ({ value, label: LIBELLES_DUREE[value] }))}
       />
 
@@ -177,6 +220,7 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
         {typo("N'écrivez aucune information permettant d'identifier le jeune.")}
       </Alert>
       <TextareaField
+        id="remise-note"
         label="Note (facultative)"
         name="note"
         rows={3}
@@ -184,7 +228,7 @@ export function HandOverForm({ code, boxCommandee, boxes, produits }: HandOverFo
         description={typo(
           `${NOTE_MAX_LENGTH} caractères au maximum, sans nom ni numéro de téléphone.`,
         )}
-        error={erreurDe(etat, "note")}
+        error={erreur("note")}
         data-testid="referent-handover-note"
       />
 

@@ -595,22 +595,23 @@
     }
 
     .tmp-pro-nav {
-      position: sticky;
-      top: calc(var(--pro-topbar-h) + var(--border-w) + env(safe-area-inset-top));
-      align-self: flex-start;
+      position: static;
+      z-index: auto;
       flex: none;
       box-sizing: border-box;
       width: 240px;
-      height: calc(100dvh - var(--pro-topbar-h) - var(--border-w) - env(safe-area-inset-top));
-      padding: var(--space-4) var(--space-3);
+      padding: 0;
       border-top: 0;
       border-right: var(--border-w) solid var(--c-header-rule);
     }
 
     .tmp-pro-nav__list {
+      position: sticky;
+      top: calc(var(--pro-topbar-h) + var(--border-w) + env(safe-area-inset-top));
       display: flex;
       flex-direction: column;
       gap: var(--space-1);
+      padding: var(--space-4) var(--space-3);
     }
 
     .tmp-pro-nav__link {

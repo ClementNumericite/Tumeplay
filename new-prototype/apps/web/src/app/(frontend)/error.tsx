@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, LinkButton } from "@repo/ui";
+import { Button, LinkButton, typo } from "@repo/ui";
 import { ContentColumn } from "@/components/shell/ContentColumn";
 import { MinimalShell } from "@/components/shell/MinimalShell";
 import { StatusScreen } from "@/components/shell/StatusScreen";
@@ -17,7 +17,7 @@ export default function FrontendError({ error, retry }: { error: unknown; retry:
             <>
               <Button onClick={retry}>Réessayer</Button>
               <LinkButton href="/" variant="ghost">
-                Retour à l'accueil
+                {typo("Retour à l'accueil")}
               </LinkButton>
             </>
           }

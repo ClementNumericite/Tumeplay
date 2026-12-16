@@ -18,6 +18,7 @@ apps/web/media/
 
 # Testing
 coverage
+integration-report.json
 packages/e2e/.auth
 packages/e2e/playwright-report
 packages/e2e/test-results

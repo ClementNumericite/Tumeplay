@@ -64,7 +64,10 @@ export const SessionsJeunes: CollectionConfig = {
       type: "date",
       label: "Dernière activité",
       index: true,
-      admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } },
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
+      },
     },
   ],
 };

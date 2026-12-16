@@ -1,10 +1,10 @@
 "use client";
 
-import { Alert, Button, LinkButton, Spinner, typo } from "@repo/ui";
+import { Alert, Button, IconAlert, LinkButton, Spinner, typo } from "@repo/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { FormActions, PageTitle } from "@/components/shell";
+import { FormActions, PageTitle, StatusScreen } from "@/components/shell";
 import { oublierCoordonnees } from "./coordonnees";
 import { IconSms } from "./icons";
 import type { EtatRenvoi } from "./types";
@@ -32,6 +32,9 @@ export function ConfirmationAttente({
   const [etat, renvoyerAction, envoi] = useActionState(renvoyer, { statut: "initial", attente });
   const [restant, setRestant] = useState(attente);
   const messageRef = useRef<HTMLDivElement>(null);
+  const finRef = useRef<HTMLDivElement>(null);
+  const [lienExpire, setLienExpire] = useState(false);
+  const [commandeExpiree, setCommandeExpiree] = useState(false);
 
   useEffect(() => oublierCoordonnees(), []);
 
@@ -51,10 +54,18 @@ export function ConfirmationAttente({
     const timer = window.setInterval(async () => {
       try {
         const response = await fetch("/commande/confirmation/statut", { cache: "no-store" });
-        const { statut } = (await response.json()) as { statut: string | null };
-        if (!stopped && statut !== "a_confirmer") {
-          stopped = true;
+        const etat = (await response.json()) as { statut: string | null; lienExpire: boolean };
+        if (stopped) return;
+        if (etat.statut === "a_confirmer") {
+          setLienExpire(etat.lienExpire);
+          return;
+        }
+        stopped = true;
+        if (etat.lienExpire && (etat.statut === "annulee" || etat.statut === "expiree")) {
+          setCommandeExpiree(true);
+        } else {
           router.replace("/commande/suivi");
+          router.refresh();
         }
       } catch {
         // Offline for a moment: the next tick retries.
@@ -65,6 +76,36 @@ export function ConfirmationAttente({
       window.clearInterval(timer);
     };
   }, [router]);
+
+  useEffect(() => {
+    if (commandeExpiree) finRef.current?.focus();
+  }, [commandeExpiree]);
+
+  if (commandeExpiree) {
+    return (
+      <div ref={finRef} tabIndex={-1} role="alert">
+        <StatusScreen
+          title={typo("Ton lien a expiré")}
+          icon={<IconAlert />}
+          actions={
+            <LinkButton
+              href="/commande"
+              linkComponent={Link}
+              block
+              data-testid="commande-confirmation-refaire"
+            >
+              Refaire ma commande
+            </LinkButton>
+          }
+          data-testid="commande-confirmation-expiree"
+        >
+          {typo(
+            "Ta commande n'a pas été confirmée à temps : elle a été annulée. Tes points n'ont pas été dépensés, tu peux la refaire.",
+          )}
+        </StatusScreen>
+      </div>
+    );
+  }
 
   return (
     <div className="tmp-commande-attente" data-testid="commande-confirmation">
@@ -100,6 +141,14 @@ export function ConfirmationAttente({
             Ouvrir le lien du SMS
           </LinkButton>
         </Alert>
+      ) : null}
+
+      {lienExpire && etat.statut !== "envoye" ? (
+        <div data-testid="commande-confirmation-lien-expire">
+          <Alert tone="warning" announce>
+            {typo("Ton lien a expiré. Renvoie le SMS pour en recevoir un nouveau.")}
+          </Alert>
+        </div>
       ) : null}
 
       <div ref={messageRef} tabIndex={-1}>

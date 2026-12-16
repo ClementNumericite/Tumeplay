@@ -73,6 +73,8 @@ export function isoWeekday(date: string): IsoWeekday {
   return (sundayBased === 0 ? 7 : sundayBased) as IsoWeekday;
 }
 
+// Date convention of every screen and message: weekday, day ("1er" on the first) and month, in lowercase
+// inside a sentence ("le jeudi 17 décembre") and through `capitalizeFirst` when it starts a line or a label.
 export function formatDateLong(d: Date): string {
   const wall = wallClock(d);
   const dayOfMonth = wall.getUTCDate();
@@ -83,8 +85,18 @@ export function formatDateLong(d: Date): string {
   ].join(" ");
 }
 
+export function capitalizeFirst(text: string): string {
+  return text.charAt(0).toLocaleUpperCase("fr-FR") + text.slice(1);
+}
+
 export function formatDateShort(d: Date): string {
   return localDate(d).replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+}
+
+/** "17:00" (form value) to "17 h 00"; any other text is returned unchanged. */
+export function formatClock(hhmm: string): string {
+  const time = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  return time ? `${Number(time[1])} h ${time[2]}` : hhmm;
 }
 
 export function formatTime(d: Date): string {

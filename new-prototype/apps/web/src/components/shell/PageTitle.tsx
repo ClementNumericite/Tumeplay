@@ -1,4 +1,4 @@
-import { BackLink, Underline, cx } from "@repo/ui";
+import { BackLink, Underline, cx, typo } from "@repo/ui";
 import Link from "next/link";
 import type { HTMLAttributes, ReactNode } from "react";
 
@@ -38,7 +38,7 @@ export function PageTitle({
       {back ? (
         <BackLink
           href={back.href}
-          label={back.label}
+          label={back.label === undefined ? undefined : typo(back.label)}
           linkComponent={Link}
           className="tmp-page-title__back"
         />

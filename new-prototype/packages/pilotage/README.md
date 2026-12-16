@@ -24,7 +24,7 @@ The views live in their own schema because the Payload dev schema push drops unk
 `public`.
 
 - **Installed by** the Payload migration `apps/web/src/migrations/20261215_220000_pilotage_views.ts`
-  (`pnpm --filter web payload migrate`).
+  (`pnpm db:migrate` from the repository root).
 - **Re-created by** `DATABASE_URI=… pnpm --filter @repo/pilotage views:install` (idempotent; existing
   grants to the read-only role are kept by the default privileges).
 
@@ -47,6 +47,10 @@ pnpm --filter @repo/pilotage role:create
 | `PILOTAGE_DB_USER`            | role name, default `pilotage_lecture`                          |
 | `PILOTAGE_ADMIN_DATABASE_URI` | connection allowed to create roles (default `DATABASE_URI`)    |
 | `PILOTAGE_VIEWS_OWNER`        | owner of the views (default: user of `DATABASE_URI`)           |
+
+`PILOTAGE_ADMIN_DATABASE_URI` must be allowed to create roles (`CREATEROLE` or superuser); the
+application's own role usually is not. When PostgreSQL refuses a statement, the printed error includes
+the SQL, password included: run the script where its output is not logged.
 
 The role can log in and connect, has `default_transaction_read_only`, a 30 s statement timeout,
 `search_path=pilotage`, `SELECT` on the `pilotage` schema only, and no privilege on `public`.
@@ -96,7 +100,7 @@ The web app runs three tasks on Payload's jobs queue (`apps/web/src/jobs`):
 | ----------------- | --------------- | -------------------------------------------------------------------- |
 | `rappels-veille`  | hourly at :05   | from 9 h (Guyane time), SMS reminder the day before a confirmed slot |
 | `suivi-commandes` | hourly at :15   | cancels unconfirmed orders whose link expired, marks no-shows, expires them |
-| `purge`           | daily at 03:30  | deletes idle sessions and old rate limits, erases old fingerprints and SMS bodies |
+| `purge`           | daily at 03:30  | deletes idle sessions, old rate limits and outbox rows older than 90 days, erases old fingerprints and SMS bodies |
 
 The schedules only enqueue jobs when Payload's scheduler runs (`/api/payload-jobs/handle-schedules`
 then `/api/payload-jobs/run`, or `jobs.autoRun` on a long-lived server; neither is enabled here). In
@@ -112,6 +116,6 @@ endpoint answers 503.
 
 ## Demo activity
 
-`pnpm --filter web db:seed:demo` (after `db:seed`) adds deterministic fictitious sessions, quiz
+`pnpm db:seed:demo` (after `db:seed`) adds deterministic fictitious sessions, quiz
 activity and orders in every status so that the dashboard and Metabase have something to show. It
 refuses to run with `NODE_ENV=production` and does nothing when orders already exist.

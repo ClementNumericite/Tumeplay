@@ -91,17 +91,17 @@ describe("validateWeeklySlots", () => {
     "refuses a capacity of %s",
     (capacite) => {
       expect(validateWeeklySlots([slot(3, "08:00", "09:00", capacite)])).toBe(
-        "Créneau du mercredi à 08:00 : le nombre de places doit être compris entre 1 et 50.",
+        "Créneau du mercredi à 8 h 00 : le nombre de places doit être compris entre 1 et 50.",
       );
     },
   );
 
   test.each([
-    ["10:00", "10:00"],
-    ["10:00", "09:55"],
-  ])("refuses a slot from %s to %s", (debut, fin) => {
+    ["17:00", "17:00"],
+    ["17:00", "16:55"],
+  ])("refuses a slot from %s to %s, with the time written as on screen", (debut, fin) => {
     expect(validateWeeklySlots([slot(4, debut, fin)])).toBe(
-      `Créneau du jeudi à ${debut} : l'heure de fin doit être après l'heure de début.`,
+      "Créneau du jeudi à 17 h 00 : l'heure de fin doit être après l'heure de début.",
     );
   });
 
@@ -113,7 +113,7 @@ describe("validateWeeklySlots", () => {
     ["", ""],
   ])("refuses the times %j – %j", (debut, fin) => {
     expect(validateWeeklySlots([slot(5, debut, fin)])).toBe(
-      "Créneau du vendredi : les heures doivent être comprises entre 08:00 et 23:55, par tranches de 5 minutes.",
+      "Créneau du vendredi : les heures doivent être comprises entre 8 h 00 et 23 h 55, par tranches de 5 minutes.",
     );
   });
 
@@ -124,14 +124,18 @@ describe("validateWeeklySlots", () => {
   });
 
   test.each([
-    [slot(1, "09:00", "11:00"), slot(1, "10:00", "12:00")],
-    [slot(1, "09:00", "12:00"), slot(1, "10:00", "11:00")],
-    [slot(1, "10:00", "11:00"), slot(1, "09:00", "12:00")],
-    [slot(1, "10:00", "11:00"), slot(1, "10:00", "11:00")],
-    [slot(1, "10:00", "12:00"), slot(1, "08:00", "10:05")],
-  ])("refuses overlapping slots on the same day", (first, second) => {
+    [slot(1, "09:00", "11:00"), slot(1, "10:00", "12:00"), "9 h 00 – 11 h 00 et 10 h 00 – 12 h 00"],
+    [slot(1, "09:00", "12:00"), slot(1, "10:00", "11:00"), "9 h 00 – 12 h 00 et 10 h 00 – 11 h 00"],
+    [slot(1, "10:00", "11:00"), slot(1, "09:00", "12:00"), "10 h 00 – 11 h 00 et 9 h 00 – 12 h 00"],
+    [
+      slot(1, "10:00", "11:00"),
+      slot(1, "10:00", "11:00"),
+      "10 h 00 – 11 h 00 et 10 h 00 – 11 h 00",
+    ],
+    [slot(1, "10:00", "12:00"), slot(1, "08:00", "10:05"), "10 h 00 – 12 h 00 et 8 h 00 – 10 h 05"],
+  ] as const)("refuses overlapping slots on the same day", (first, second, ranges) => {
     expect(validateWeeklySlots([slot(2, "10:00", "11:00"), first, second])).toBe(
-      `Deux créneaux du lundi se chevauchent (${first.debut} – ${first.fin} et ${second.debut} – ${second.fin}).`,
+      `Deux créneaux du lundi se chevauchent (${ranges}).`,
     );
   });
 
@@ -154,7 +158,7 @@ describe("validateWeeklySlots", () => {
         slot(6, "10:00", "09:00"),
         slot(1, "08:30", "09:30"),
       ]),
-    ).toBe("Créneau du samedi à 10:00 : l'heure de fin doit être après l'heure de début.");
+    ).toBe("Créneau du samedi à 10 h 00 : l'heure de fin doit être après l'heure de début.");
   });
 });
 
@@ -167,7 +171,7 @@ describe("validateClosures", () => {
 
   test("refuses a closure that ends before it starts", () => {
     expect(validateClosures([{ du: "2027-01-04", au: "2026-12-19" }])).toBe(
-      "Fermeture du 04/01/2027 : la date de fin doit être le même jour ou après la date de début.",
+      "Fermeture du lundi 4 janvier : la date de fin doit être le même jour ou après la date de début.",
     );
   });
 

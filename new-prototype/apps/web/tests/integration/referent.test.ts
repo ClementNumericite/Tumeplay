@@ -154,6 +154,32 @@ describe("isolation between référents", () => {
     expect(await getOrder(referentA.id, "pas un code")).toBeNull();
     expect(await getOrder(referentA.id, "TMP-ZZZZ")).toBeNull();
   });
+
+  it("an order still awaiting its SMS confirmation reads as not found everywhere", async () => {
+    const pending = await createOrder({ statut: "a_confirmer", referent: referentA, box });
+    const after = new Date(new Date(pending.creneauDebut).getTime() + HOUR);
+    expect(await getOrder(referentA.id, pending.code)).toBeNull();
+    for (const result of [
+      await handOver(referentA.id, pending.code, remiseSimple),
+      await markNoShow(referentA.id, pending.code, { now: after }),
+      await logCallback(referentA.id, pending.code),
+      await reschedule(referentA.id, pending.code, "2099-01-01T14:00"),
+      await cancelByReferent(referentA.id, pending.code, "Le jeune ne viendra pas"),
+    ]) {
+      expect(result).toMatchObject({ ok: false, code: "introuvable" });
+    }
+    const dashboard = await getDashboard(referentA.id);
+    expect(
+      [...dashboard.aujourdhui, ...dashboard.aVenir, ...dashboard.aRappeler].map((o) => o.code),
+    ).not.toContain(pending.code);
+    expect(await orderRow(pending.id)).toMatchObject({ statut: "a_confirmer", prenom: "Camille" });
+    expect(await stockOf(referentA.id, produits[0]!.id)).toBe(5);
+
+    await query(
+      sql`update commandes set statut = 'confirmee', confirmee_le = now() where id = ${pending.id}`,
+    );
+    expect((await getOrder(referentA.id, pending.code))?.prenom).toBe("Camille");
+  });
 });
 
 describe("order page", () => {
@@ -310,6 +336,55 @@ describe("hand-over", () => {
       });
     }
     expect((await orderRow(order.id)).statut).toBe("confirmee");
+  });
+
+  it("reports every invalid field of the hand-over form at once", async () => {
+    const order = await createOrder({ statut: "confirmee", referent: referentA, box });
+    const stockAvant = await stockOf(referentA.id, produits[0]!.id);
+    const result = await handOver(referentA.id, order.code, {
+      type: "",
+      origineOrientation: "",
+      sujetsAbordes: ["inconnu"],
+      orientations: [],
+      dureeEchange: "",
+      note: "Son numéro : 06 94 12 34 56",
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      code: "remise_invalide",
+      champ: "type",
+      message: "5 champs sont à corriger : ils sont signalés dans le formulaire.",
+      erreurs: {
+        type: "Indiquez ce qui a été remis.",
+        origineOrientation: "Indiquez l'origine de l'orientation.",
+        orientations: "Indiquez l'orientation proposée (ou « Aucune »).",
+        dureeEchange: "Indiquez la durée de l'échange.",
+        note: "La note ne doit contenir ni numéro de téléphone ni adresse e-mail.",
+      },
+    });
+
+    const payload = await getPayload();
+    const retire = await payload.create({
+      collection: "produits",
+      data: { nom: "Article retiré", actif: false },
+      depth: 0,
+    });
+    const kit = await handOver(referentA.id, order.code, {
+      ...remiseSimple,
+      type: "kit_partiel",
+      produitsRemis: [{ produitId: retire.id, quantite: 1 }],
+      orientations: ["aucune", "pmi"],
+    });
+    expect(kit).toMatchObject({
+      ok: false,
+      champ: "produitsRemis",
+      erreurs: {
+        produitsRemis: "Un des articles choisis n'est plus disponible.",
+        orientations: "« Aucune » ne peut pas être cochée avec une autre orientation.",
+      },
+    });
+    expect((await orderRow(order.id)).statut).toBe("confirmee");
+    expect(await stockOf(referentA.id, produits[0]!.id)).toBe(stockAvant);
   });
 });
 

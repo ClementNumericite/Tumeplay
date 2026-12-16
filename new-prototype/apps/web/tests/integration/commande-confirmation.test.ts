@@ -237,12 +237,12 @@ describe("privacy", () => {
       expect(row).not.toContain(digits);
     }
     const messages = await query<{
-      destinataire_masque: string;
+      destinataire_masque: string | null;
       erreur: string | null;
       corps: string | null;
     }>(sql`select destinataire_masque, erreur, corps from messages`);
     for (const message of messages) {
-      expect(message.destinataire_masque).not.toContain(digits);
+      expect(message.destinataire_masque ?? "").not.toContain(digits);
       expect(message.corps ?? "").not.toContain("Maëlys");
       expect(message.erreur ?? "").not.toContain(digits);
     }

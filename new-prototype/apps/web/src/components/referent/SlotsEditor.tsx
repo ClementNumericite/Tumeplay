@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, SelectField, TextField, typo } from "@repo/ui";
+import { Button, EmptyState, SelectField, TextField, typo } from "@repo/ui";
 import { useActionState, useId, useRef, useState } from "react";
 import { saveSlotsAction } from "@/app/(frontend)/referent/actions";
 import { FormActions } from "@/components/shell";
@@ -63,13 +63,16 @@ export function SlotsEditor({
         </p>
         {creneauxError ? (
           <p id={`${ids}-creneaux-error`} className="ref-fieldset__error">
-            {creneauxError}
+            {typo(creneauxError)}
           </p>
         ) : null}
         {creneaux.length === 0 ? (
-          <p className="m-0" data-testid="referent-slots-empty">
-            {typo("Aucun créneau : les jeunes ne peuvent pas choisir votre structure.")}
-          </p>
+          <div data-testid="referent-slots-empty">
+            <EmptyState
+              variant="compact"
+              title={typo("Aucun créneau : les jeunes ne peuvent pas choisir votre structure.")}
+            />
+          </div>
         ) : null}
         {creneaux.map((creneau, index) => (
           <div key={creneau.key} className="ref-slot" data-testid="referent-slot-row">
@@ -155,7 +158,7 @@ export function SlotsEditor({
         </p>
         {fermeturesError ? (
           <p id={`${ids}-fermetures-error`} className="ref-fieldset__error">
-            {fermeturesError}
+            {typo(fermeturesError)}
           </p>
         ) : null}
         {fermetures.map((fermeture, index) => (

@@ -3,5 +3,11 @@ node_modules
 .turbo
 **/.next
 .git
-.env*
-*.dump
+**/.env*
+**/*.dump
+**/.next-*
+apps/web/media
+packages/legacy-import/data/media
+packages/e2e/playwright-report
+packages/e2e/test-results
+packages/e2e/.run

@@ -1,5 +1,6 @@
 "use client";
 
+import { capitalizeFirst } from "@repo/domain";
 import { Button, EmptyState, RadioCards, typo } from "@repo/ui";
 import { useActionState } from "react";
 import { rescheduleAction } from "@/app/(frontend)/referent/actions";
@@ -32,7 +33,7 @@ export function RescheduleForm({ code, creneaux }: { code: string; creneaux: Cre
         description={typo("Le jeune recevra un SMS avec le nouveau créneau.")}
         options={libres.map((creneau) => ({
           value: creneau.cle,
-          label: typo(creneau.libelle),
+          label: typo(capitalizeFirst(creneau.libelle)),
           meta: `${creneau.placesRestantes} place${creneau.placesRestantes > 1 ? "s" : ""}`,
         }))}
       />

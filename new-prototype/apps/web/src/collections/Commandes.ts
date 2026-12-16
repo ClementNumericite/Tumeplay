@@ -96,7 +96,11 @@ const sidebarDate = (name: string, label: string): Field => ({
   type: "date",
   label,
   ...locked,
-  admin: { ...locked.admin, position: "sidebar", date: { pickerAppearance: "dayAndTime" } },
+  admin: {
+    ...locked.admin,
+    position: "sidebar",
+    date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
+  },
 });
 
 export const Commandes: CollectionConfig = {
@@ -173,7 +177,10 @@ export const Commandes: CollectionConfig = {
           label: "Début du créneau",
           required: true,
           ...locked,
-          admin: { ...locked.admin, date: { pickerAppearance: "dayAndTime" } },
+          admin: {
+            ...locked.admin,
+            date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
+          },
         },
         {
           name: "creneauFin",
@@ -181,7 +188,10 @@ export const Commandes: CollectionConfig = {
           label: "Fin du créneau",
           required: true,
           ...locked,
-          admin: { ...locked.admin, date: { pickerAppearance: "dayAndTime" } },
+          admin: {
+            ...locked.admin,
+            date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
+          },
         },
       ],
     },
@@ -261,7 +271,8 @@ export const Commandes: CollectionConfig = {
       type: "relationship",
       relationTo: "sessions-jeunes",
       label: "Session",
-      ...locked,
+      access: { read: adminField, update: nobodyField },
+      admin: { readOnly: true },
     },
     { name: "pointsDepenses", type: "number", label: "Points dépensés", ...locked },
     { name: "consentementSms", type: "checkbox", label: "Consentement SMS", ...locked },
@@ -410,7 +421,9 @@ export const Commandes: CollectionConfig = {
               type: "date",
               label: "Date",
               required: true,
-              admin: { date: { pickerAppearance: "dayAndTime" } },
+              admin: {
+                date: { pickerAppearance: "dayAndTime", displayFormat: "dd/MM/yyyy HH:mm" },
+              },
             },
             {
               name: "statut",

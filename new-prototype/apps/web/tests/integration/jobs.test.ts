@@ -1,7 +1,7 @@
 import { localDateTime } from "@repo/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/cron/[job]/route";
-import { EMPREINTE_EFFACEE, runPurge } from "@/jobs/purge";
+import { CONSERVATION_MESSAGES_JOURS, EMPREINTE_EFFACEE, runPurge } from "@/jobs/purge";
 import { HEURE_PREMIER_RAPPEL, runRappelsVeille } from "@/jobs/rappels-veille";
 import { runSuiviCommandes } from "@/jobs/suivi-commandes";
 import type { Box, Commande, Referent } from "@/payload-types";
@@ -274,10 +274,23 @@ describe("purge", () => {
           values ('sms', 'rappel_veille', 'simule', 'corps récent', ${days(2)}::timestamptz, now())
           returning id`,
     );
+    const [expiredMessage] = await query<{ id: number }>(
+      sql`insert into messages (canal, gabarit, statut, destinataire_masque, created_at, updated_at)
+          values ('sms', 'rappel_veille', 'envoye', '06 •• •• •• 12',
+                  ${days(CONSERVATION_MESSAGES_JOURS + 1)}::timestamptz, now())
+          returning id`,
+    );
+    const [keptMessage] = await query<{ id: number }>(
+      sql`insert into messages (canal, gabarit, statut, destinataire_masque, created_at, updated_at)
+          values ('sms', 'rappel_veille', 'envoye', '06 •• •• •• 34',
+                  ${days(CONSERVATION_MESSAGES_JOURS - 1)}::timestamptz, now())
+          returning id`,
+    );
 
     const result = await runPurge();
     expect(result.ok).toBe(true);
     expect(result.sessions).toBeGreaterThanOrEqual(1);
+    expect(result.messages).toBeGreaterThanOrEqual(1);
 
     const sessions = await query<{ id: number }>(
       sql`select id from sessions_jeunes where id in (${old.id}, ${recent.id})`,
@@ -297,9 +310,19 @@ describe("purge", () => {
       { id: oldMessage?.id, corps: null },
       { id: recentMessage?.id, corps: "corps récent" },
     ]);
+    const outbox = await query<{ id: number }>(
+      sql`select id from messages where id in (${expiredMessage?.id}, ${keptMessage?.id})`,
+    );
+    expect(outbox.map((message) => message.id)).toEqual([keptMessage?.id]);
 
     const again = await runPurge();
-    expect(again).toMatchObject({ sessions: 0, limitesDebit: 0, empreintes: 0, corpsMessages: 0 });
+    expect(again).toMatchObject({
+      sessions: 0,
+      limitesDebit: 0,
+      empreintes: 0,
+      corpsMessages: 0,
+      messages: 0,
+    });
   });
 });
 

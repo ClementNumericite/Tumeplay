@@ -15,7 +15,7 @@ import {
   type StatutCommande,
   validateSurMesureSelection,
 } from "@repo/domain";
-import { ValidationError } from "payload";
+import type { ValidationError } from "payload";
 import { env } from "@/env";
 import type { Box, Commande, Produit, Referent } from "@/payload-types";
 import { fingerprint, newToken } from "../crypto";
@@ -23,7 +23,7 @@ import { query, sql, type Tx, withTransaction } from "../db";
 import { logEvent } from "../evenements";
 import { creneauSms, sendReferentAlert, sendSms, type SmsDriver } from "../notifications";
 import { loadParametres, type Parametres } from "../parametres";
-import { getPayload } from "../payload";
+import { getPayload, payloadErrorName } from "../payload";
 import { consume, limitKey } from "../rate-limit";
 import {
   type CookieJar,
@@ -41,6 +41,8 @@ export const DELAI_RENVOI_SMS_SECONDES = 60;
 export const SEUIL_SIGNALEMENT_IP = 3;
 /** Orders for one number in 24 h (this one included) from which it is flagged. */
 export const SEUIL_SIGNALEMENT_NUMERO = 3;
+/** Every confirmation-link SMS (first send and resend), all numbers together, counts against `plafondSmsParJour`. */
+export const CLE_PLAFOND_SMS = "sms-lien-confirmation:service";
 
 export const MESSAGES = {
   sessionIntrouvable: "Ta session a expiré. Réponds à un quiz pour gagner des points.",
@@ -56,11 +58,15 @@ export const MESSAGES = {
   commune: "Choisis ta commune.",
   quartier: "Choisis ton quartier, ou « Autre / je ne sais pas ».",
   consentement: "Coche la case pour accepter de recevoir les SMS de ta commande.",
-  lienInvalide: "Ce lien n'est pas valide ou n'est plus utilisable.",
+  lienInvalide: "Ce lien n'est plus valable. Si tu as reçu un SMS plus récent, utilise son lien.",
   lienExpire: "Ce lien a expiré. Refais ta commande pour recevoir un nouveau SMS.",
   creneauPasse: "Le créneau est déjà passé : contacte ton référent.",
   pointsConfirmation:
     "Tu n'as plus assez de points pour cette commande : elle a été annulée. Réponds aux quiz pour en gagner !",
+  plafondSms: "Trop de demandes aujourd'hui. Réessaie demain.",
+  commandeAnnulee: "Cette commande a été annulée.",
+  commandeRemise: "Cette box t'a déjà été remise.",
+  commandeExpiree: "Cette commande a expiré.",
 } as const;
 
 type Failure<C extends string> = { ok: false; code: C; message: string };
@@ -253,6 +259,7 @@ export type CreateOrderErrorCode =
   | "localisation_invalide"
   | "consentement_requis"
   | "trop_de_tentatives"
+  | "plafond_sms"
   | "delai_non_ecoule"
   | "commande_active";
 
@@ -282,17 +289,35 @@ async function unusedOrderCode(tx: Tx): Promise<string> {
   }
 }
 
+/**
+ * Counts one confirmation-link SMS against the service-wide daily budget, inside the caller's
+ * transaction (a rolled-back order gives its unit back). Warns once per window when it runs out.
+ */
+async function consumeSmsBudget(parametres: Parametres, now: Date, tx: Tx): Promise<boolean> {
+  const budget = await consume(CLE_PLAFOND_SMS, parametres.plafondSmsParJour, 86_400, { now, tx });
+  if (!budget.allowed && budget.count === budget.limit + 1) {
+    const payload = await getPayload();
+    payload.logger.warn(
+      `Plafond de ${budget.limit} SMS de confirmation sur 24 h atteint : commandes et renvois refusés jusqu'au ${budget.resetAt.toISOString()}.`,
+    );
+  }
+  return budget.allowed;
+}
+
 function isActiveNumberViolation(error: unknown): boolean {
-  if (error instanceof ValidationError) {
-    return error.data.errors.some((e) => /telephone_?hash/i.test(e.path ?? ""));
+  if (payloadErrorName(error) === "ValidationError") {
+    return (error as ValidationError).data.errors.some((e) =>
+      /telephone_?hash/i.test(e.path ?? ""),
+    );
   }
   const text = error instanceof Error ? `${error.message} ${String(error.cause ?? "")}` : "";
   return text.includes("commandes_une_active_par_numero");
 }
 
 /**
- * Creates an order awaiting its SMS-link confirmation (architecture §4.5): guards, validation,
- * rate limits, delay rule, then slot lock, capacity and the one-active-order rule in one transaction.
+ * Creates an order awaiting its SMS-link confirmation (architecture §4.5): guards, validation and
+ * rate limits, then in one transaction the slot lock, the one-active-order rule, the delay rule,
+ * capacity and the service's daily SMS budget.
  */
 export async function createOrder(
   input: CreateOrderInput,
@@ -352,25 +377,38 @@ export async function createOrder(
   if (!parNumero.allowed) return fail("trop_de_tentatives", MESSAGES.tropDeTentatives);
 
   const telephoneHash = fingerprint("tel", phone.e164);
-  const [derniere] = await query<{ remise_le: string | Date | null }>(
-    sql`select max(remise_le) as remise_le from commandes
-         where telephone_hash = ${telephoneHash} and statut = 'remise'`,
-  );
-  const derniereRemise = derniere?.remise_le ? new Date(derniere.remise_le) : null;
-  if (!isDelayElapsed(derniereRemise, parametres.delaiEntreCommandesJours, now)) {
-    const prochaine = nextOrderAllowedAt(derniereRemise, parametres.delaiEntreCommandesJours);
-    return fail(
-      "delai_non_ecoule",
-      `Tu as déjà reçu une box le ${formatDateLong(derniereRemise as Date)}. Tu pourras en commander une nouvelle à partir du ${formatDateLong(prochaine as Date)}.`,
-    );
-  }
-
   const jeton = newToken();
   const nowIso = now.toISOString();
   let created: { commande: Commande } | (Failure<CreateOrderErrorCode> & { champ?: Champ });
   try {
     created = await withTransaction(async (tx) => {
       await lockSlot(tx, creneau.referent.id, creneau.debut);
+      // A hand-over of this number committing meanwhile drops its row from the locked set, and
+      // the delay query below, run after the lock, then sees its committed `remise_le`.
+      const actives = await query<{ id: number; statut: StatutCommande }>(
+        sql`select id, statut::text as statut from commandes
+             where telephone_hash = ${telephoneHash}
+               and statut in ('a_confirmer', 'confirmee', 'non_venu')
+             order by id for update`,
+        tx,
+      );
+      if (actives.some((row) => row.statut !== "a_confirmer")) {
+        return fail("commande_active", MESSAGES.commandeActive);
+      }
+      const [derniere] = await query<{ remise_le: string | Date | null }>(
+        sql`select max(remise_le) as remise_le from commandes
+             where telephone_hash = ${telephoneHash} and statut = 'remise'`,
+        tx,
+      );
+      const derniereRemise = derniere?.remise_le ? new Date(derniere.remise_le) : null;
+      if (!isDelayElapsed(derniereRemise, parametres.delaiEntreCommandesJours, now)) {
+        const prochaine = nextOrderAllowedAt(derniereRemise, parametres.delaiEntreCommandesJours);
+        return fail(
+          "delai_non_ecoule",
+          `Tu as déjà reçu une box le ${formatDateLong(derniereRemise as Date)}. Tu pourras en commander une nouvelle à partir du ${formatDateLong(prochaine as Date)}.`,
+        );
+      }
+
       const occupied = await countOccupiedPlaces(creneau.referent.id, creneau.debut, { tx, now });
       const [replaced] = await query<{ total: number }>(
         sql`select count(*)::int as total from commandes
@@ -383,12 +421,10 @@ export async function createOrder(
       if (occupied - (replaced?.total ?? 0) >= creneau.capacite) {
         return { ...fail("creneau_complet", MESSAGES.creneauComplet), champ: "creneau" as const };
       }
-      const previous = await query<{ id: number }>(
-        sql`select id from commandes
-             where telephone_hash = ${telephoneHash} and statut = 'a_confirmer' for update`,
-        tx,
-      );
-      for (const { id } of previous) {
+      if (!(await consumeSmsBudget(parametres, now, tx))) {
+        return fail("plafond_sms", MESSAGES.plafondSms);
+      }
+      for (const { id } of actives) {
         await transitionOrder(id, "annulee", {
           acteur: "systeme",
           motif: "Remplacée par une nouvelle commande",
@@ -396,12 +432,6 @@ export async function createOrder(
           now,
         });
       }
-      const [active] = await query(
-        sql`select 1 from commandes
-             where telephone_hash = ${telephoneHash} and statut in ('confirmee', 'non_venu')`,
-        tx,
-      );
-      if (active) return fail("commande_active", MESSAGES.commandeActive);
 
       const [historique] = await query<{ numero: number; session: number }>(
         sql`select
@@ -501,6 +531,8 @@ export type CommandeVue = {
   creneau: { debut: string; fin: string };
   telephoneMasque: string | null;
   jetonExpireLe: string | null;
+  /** An order awaiting confirmation whose SMS link has run out. */
+  lienExpire: boolean;
   /** The young person may still cancel: active order whose slot has not started. */
   annulable: boolean;
 };
@@ -554,6 +586,10 @@ function toVue(commande: Commande, now: Date): CommandeVue {
     creneau: { debut: commande.creneauDebut, fin: commande.creneauFin },
     telephoneMasque: commande.telephone ? maskPhone(commande.telephone) : null,
     jetonExpireLe: commande.jetonExpireLe ?? null,
+    lienExpire:
+      commande.statut === "a_confirmer" &&
+      !!commande.jetonExpireLe &&
+      new Date(commande.jetonExpireLe).getTime() <= now.getTime(),
     annulable: actif && now.getTime() < new Date(commande.creneauDebut).getTime(),
   };
 }
@@ -580,6 +616,7 @@ async function orderIdByToken(jeton: string): Promise<number | null> {
   return row?.id ?? null;
 }
 
+/** Read-only: opening the SMS link changes nothing (link previewers and scanners open it too). */
 export async function getOrderByToken(
   jeton: string,
   now: Date = new Date(),
@@ -616,15 +653,30 @@ export async function getActiveOrderForSession(
   return commande ? toVue(commande, now) : null;
 }
 
-/** For the confirmation page's polling: status of the session's latest order, or null. */
-export async function getSessionOrderStatus(jar?: CookieJar): Promise<StatutCommande | null> {
+export type StatutAttente = {
+  statut: StatutCommande | null;
+  /** The SMS link has run out: the order died of it (`annulee` by the hourly job) or soon will. */
+  lienExpire: boolean;
+};
+
+/** For the confirmation page's polling: status of the session's latest order. */
+export async function getSessionOrderStatus(
+  jar?: CookieJar,
+  now: Date = new Date(),
+): Promise<StatutAttente> {
   const session = await getSession(jar);
-  if (!session) return null;
-  const [row] = await query<{ statut: StatutCommande }>(
-    sql`select statut::text as statut from commandes where session_id = ${session.id}
+  if (!session) return { statut: null, lienExpire: false };
+  const [row] = await query<{ statut: StatutCommande; jeton_expire_le: string | Date | null }>(
+    sql`select statut::text as statut, jeton_expire_le from commandes
+         where session_id = ${session.id}
          order by created_at desc, id desc limit 1`,
   );
-  return row?.statut ?? null;
+  if (!row) return { statut: null, lienExpire: false };
+  const lienExpire =
+    ["a_confirmer", "annulee", "expiree"].includes(row.statut) &&
+    row.jeton_expire_le !== null &&
+    new Date(row.jeton_expire_le) <= now;
+  return { statut: row.statut, lienExpire };
 }
 
 /** DEMO_MODE only: the link of the last simulated confirmation SMS, relative to the site. */
@@ -642,7 +694,12 @@ export async function demoLinkFor(commandeId: number): Promise<string | null> {
 export type ResendResult =
   | { ok: true; telephoneMasque: string; prochainRenvoiDans: number }
   | (Failure<
-      "introuvable" | "trop_tot" | "trop_de_tentatives" | "creneau_complet" | "echec_envoi"
+      | "introuvable"
+      | "trop_tot"
+      | "trop_de_tentatives"
+      | "plafond_sms"
+      | "creneau_complet"
+      | "echec_envoi"
     > & {
       prochainRenvoiDans?: number;
     });
@@ -659,7 +716,7 @@ export async function resendCooldown(commandeId: number, now: Date = new Date())
   return Math.max(0, Math.ceil(DELAI_RENVOI_SMS_SECONDES - elapsed));
 }
 
-/** A new link for the session's order awaiting confirmation (cool-down, daily cap per number). */
+/** A new link for the session's order awaiting confirmation (cool-down, daily caps per number and for the service). */
 export async function resendConfirmation(context: OrderContext = {}): Promise<ResendResult> {
   const now = context.now ?? new Date();
   const session = await getSession(context.jar);
@@ -695,6 +752,9 @@ export async function resendConfirmation(context: OrderContext = {}): Promise<Re
       { now, tx },
     );
     if (!parNumero.allowed) return fail("trop_de_tentatives", MESSAGES.tropDeTentatives);
+    if (!(await consumeSmsBudget(parametres, now, tx))) {
+      return fail("plafond_sms", MESSAGES.plafondSms);
+    }
     const expired = row.jeton_expire_le !== null && new Date(row.jeton_expire_le) <= now;
     if (expired) {
       const debut = new Date(row.creneau_debut);
@@ -752,8 +812,9 @@ export type ConfirmResult =
     >;
 
 /**
- * Opening the SMS link: spends the points once, confirms, then sends the young person's SMS and
- * the référent alert. Idempotent: an already confirmed order returns its recap.
+ * The young person's explicit confirmation (a POST from the SMS-link page, never the page load):
+ * spends the points once, confirms, then sends the young person's SMS and the référent alert.
+ * Idempotent: an already confirmed order returns its recap.
  */
 export async function confirmOrder(
   jeton: string,
@@ -782,11 +843,11 @@ export async function confirmOrder(
       case "non_venu":
         return { ok: true as const, nouvelle: false };
       case "annulee":
-        return fail("commande_annulee", "Cette commande a été annulée.");
+        return fail("commande_annulee", MESSAGES.commandeAnnulee);
       case "remise":
-        return fail("commande_remise", "Cette box t'a déjà été remise.");
+        return fail("commande_remise", MESSAGES.commandeRemise);
       case "expiree":
-        return fail("commande_expiree", "Cette commande a expiré.");
+        return fail("commande_expiree", MESSAGES.commandeExpiree);
       case "a_confirmer":
         break;
     }

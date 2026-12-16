@@ -1,3 +1,4 @@
+import { capitalizeFirst } from "@repo/domain";
 import { typo } from "@repo/ui";
 import type { Commande } from "@/payload-types";
 import styles from "./admin.module.css";
@@ -7,7 +8,9 @@ type OrderData = Partial<Commande> | undefined | null;
 
 function creneauText(order: OrderData): string | null {
   const debut = toDate(order?.creneauDebut);
-  return debut ? typo(formatCreneauGuyane(debut, toDate(order?.creneauFin))) : null;
+  return debut
+    ? typo(capitalizeFirst(formatCreneauGuyane(debut, toDate(order?.creneauFin))))
+    : null;
 }
 
 /** List cell: the slot in Guyane wall-clock time, whatever the browser's time zone. */
@@ -44,7 +47,7 @@ const DATES: readonly [keyof Commande, string][] = [
 export function DatesGuyaneField({ data }: { data?: OrderData }) {
   const lines = DATES.flatMap(([key, label]) => {
     const date = toDate(data?.[key]);
-    return date ? [{ key, label, text: typo(formatDateGuyane(date)) }] : [];
+    return date ? [{ key, label, text: typo(capitalizeFirst(formatDateGuyane(date))) }] : [];
   });
   if (lines.length === 0) return null;
   return (

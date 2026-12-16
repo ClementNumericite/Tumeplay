@@ -79,8 +79,10 @@ export function Modal({
   }
 
   // The browser may still close the dialog itself (repeated Escape without user activation).
-  function handleNativeClose() {
-    if (openRef.current) onCloseRef.current();
+  // "close" is fired from a queued task: under strict mode the event of the effect clean-up arrives
+  // after the dialog was reopened, and must not close it again.
+  function handleNativeClose(event: SyntheticEvent<HTMLDialogElement>) {
+    if (openRef.current && !event.currentTarget.open) onCloseRef.current();
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {

@@ -1,4 +1,4 @@
-import { LinkButton } from "@repo/ui";
+import { LinkButton, typo } from "@repo/ui";
 import Link from "next/link";
 import { MinimalShell } from "@/components/shell/MinimalShell";
 import { StatusScreen } from "@/components/shell/StatusScreen";
@@ -12,7 +12,7 @@ export default function NotFound() {
           title="Page introuvable"
           actions={
             <LinkButton href="/" linkComponent={Link}>
-              Retour à l'accueil
+              {typo("Retour à l'accueil")}
             </LinkButton>
           }
           data-testid="not-found"
